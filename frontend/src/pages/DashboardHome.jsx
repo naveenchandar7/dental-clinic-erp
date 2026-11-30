@@ -1,4 +1,5 @@
 import { useAuth } from "../context/AuthContext.jsx";
+import "./DashboardHome.css";
 
 const dashboardContent = {
   ADMIN: {
