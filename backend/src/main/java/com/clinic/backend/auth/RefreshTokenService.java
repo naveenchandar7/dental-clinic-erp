@@ -31,15 +31,13 @@ public class RefreshTokenService {
 
     @Transactional
     public IssuedRefreshToken issue(String username) {
-        Instant expiresAt = Instant.now().plusSeconds(lifetimeHours * 3600);
-        return createToken(username, expiresAt);
+        return createToken(username, Instant.now().plusSeconds(lifetimeHours * 3600));
     }
 
     @Transactional
     public IssuedRefreshToken rotate(String rawToken) {
-        String hash = sha256(rawToken);
-        RefreshToken stored = refreshTokenRepository.findByTokenHash(hash)
-                .orElseThrow(() -> new InvalidRefreshTokenException());
+        RefreshToken stored = refreshTokenRepository.findByTokenHash(sha256(rawToken))
+                .orElseThrow(InvalidRefreshTokenException::new);
 
         if (!stored.getExpiresAt().isAfter(Instant.now())) {
             refreshTokenRepository.delete(stored);
@@ -54,8 +52,11 @@ public class RefreshTokenService {
         }
 
         Instant originalExpiry = stored.getExpiresAt();
+        String username = stored.getUsername();
         refreshTokenRepository.delete(stored);
-        return createToken(user.getUsername(), originalExpiry);
+        refreshTokenRepository.flush();
+        IssuedRefreshToken next = createToken(username, originalExpiry);
+        return new IssuedRefreshToken(next.value(), next.expiresAt(), username);
     }
 
     @Transactional
@@ -65,12 +66,18 @@ public class RefreshTokenService {
         }
     }
 
+    public String findUsername(String rawToken) {
+        return refreshTokenRepository.findByTokenHash(sha256(rawToken))
+                .map(RefreshToken::getUsername)
+                .orElseThrow(InvalidRefreshTokenException::new);
+    }
+
     private IssuedRefreshToken createToken(String username, Instant expiresAt) {
         byte[] bytes = new byte[64];
         secureRandom.nextBytes(bytes);
         String raw = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
         refreshTokenRepository.save(new RefreshToken(sha256(raw), username, expiresAt));
-        return new IssuedRefreshToken(raw, expiresAt);
+        return new IssuedRefreshToken(raw, expiresAt, username);
     }
 
     private String sha256(String value) {
@@ -83,11 +90,9 @@ public class RefreshTokenService {
         }
     }
 
-    public record IssuedRefreshToken(String value, Instant expiresAt) {}
+    public record IssuedRefreshToken(String value, Instant expiresAt, String username) {}
 
     public static class InvalidRefreshTokenException extends RuntimeException {
-        public InvalidRefreshTokenException() {
-            super("Refresh token is invalid or expired");
-        }
+        public InvalidRefreshTokenException() { super("Refresh token is invalid or expired"); }
     }
 }
