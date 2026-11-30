@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Outlet } from "react-router-dom";
 import Navbar from "./Navbar.jsx";
 import Sidebar from "./Sidebar.jsx";
+import "./DashboardLayout.css";
 
 function DashboardLayout() {
   const [collapsed, setCollapsed] = useState(false);
