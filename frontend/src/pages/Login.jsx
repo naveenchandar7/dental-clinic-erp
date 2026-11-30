@@ -15,6 +15,7 @@ function Login() {
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -30,14 +31,10 @@ function Login() {
     try {
       const user = await login(username, password);
       setPassword("");
+      setShowPassword(false);
 
-      // Frontend role-based navigation after the single login API call.
-      if (user.role === "ADMIN") {
-        navigate("/admin", { replace: true });
-      } else if (user.role === "RECEPTIONIST") {
-        navigate("/reception", { replace: true });
-      } else if (user.role === "DOCTOR") {
-        navigate("/doctor", { replace: true });
+      if (rolePaths[user.role]) {
+        navigate(rolePaths[user.role], { replace: true });
       } else {
         setError("Your account does not have a supported role.");
       }
@@ -55,13 +52,11 @@ function Login() {
           <div className="brand-icon">✚</div>
           <span>DentalCare ERP</span>
         </div>
-
         <div className="welcome-content">
           <span className="welcome-tag">CLINIC MANAGEMENT SYSTEM</span>
           <h1>Smarter Care.<br />Better Smiles.</h1>
           <p>Manage patients, appointments, treatments and billing — all in one place.</p>
         </div>
-
         <div className="left-footer">Secure Clinic Management Platform</div>
       </div>
 
@@ -71,7 +66,6 @@ function Login() {
             <div className="brand-icon">✚</div>
             DentalCare ERP
           </div>
-
           <h2>Welcome Back!</h2>
           <p className="login-subtitle">Please login to your account</p>
 
@@ -88,18 +82,28 @@ function Login() {
             />
 
             <label htmlFor="password">Password</label>
-            <input
-              id="password"
-              type="password"
-              placeholder="Enter your password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              autoComplete="current-password"
-              required
-            />
+            <div className="password-field">
+              <input
+                id="password"
+                type={showPassword ? "text" : "password"}
+                placeholder="Enter your password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                autoComplete="current-password"
+                required
+              />
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowPassword((visible) => !visible)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-pressed={showPassword}
+              >
+                {showPassword ? "Hide" : "Show"}
+              </button>
+            </div>
 
-            {error && <p className="form-error">{error}</p>}
-
+            {error && <p className="form-error" role="alert">{error}</p>}
             <button type="submit" disabled={loading}>
               {loading ? "Signing in..." : "Sign In →"}
             </button>
