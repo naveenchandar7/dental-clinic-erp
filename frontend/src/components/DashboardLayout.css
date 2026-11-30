@@ -1,0 +1,7 @@
+.dashboard-container { min-height: 100vh; background: #f4f7fb; }
+.app-layout { display: flex; min-height: calc(100vh - 72px); }
+.page-content { flex: 1; min-width: 0; padding: 30px 34px; }
+@media (max-width: 768px) {
+  .app-layout { flex-direction: row; }
+  .page-content { padding: 22px 15px; }
+}
