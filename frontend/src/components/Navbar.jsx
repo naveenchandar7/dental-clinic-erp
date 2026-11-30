@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
+import "./Navbar.css";
 
 function Navbar({ onToggleSidebar }) {
   const { auth, logout } = useAuth();
