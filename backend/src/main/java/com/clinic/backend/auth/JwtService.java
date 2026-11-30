@@ -13,26 +13,23 @@ import java.util.Date;
 
 @Service
 public class JwtService {
-
     private final SecretKey signingKey;
     private final long expirationMinutes;
 
     public JwtService(
             @Value("${app.jwt.secret}") String secret,
-            @Value("${app.jwt.expiration-minutes:30}") long expirationMinutes) {
+            @Value("${app.jwt.expiration-minutes:15}") long expirationMinutes) {
         this.signingKey = Keys.hmacShaKeyFor(Decoders.BASE64.decode(secret));
         this.expirationMinutes = expirationMinutes;
     }
 
     public String generateToken(String username, String role) {
         Instant now = Instant.now();
-        Instant expiresAt = now.plusSeconds(expirationMinutes * 60);
-
         return Jwts.builder()
                 .subject(username)
                 .claim("role", role)
                 .issuedAt(Date.from(now))
-                .expiration(Date.from(expiresAt))
+                .expiration(Date.from(now.plusSeconds(expirationMinutes * 60)))
                 .signWith(signingKey)
                 .compact();
     }
@@ -48,10 +45,7 @@ public class JwtService {
     }
 
     private Claims extractAllClaims(String token) {
-        return Jwts.parser()
-                .verifyWith(signingKey)
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
+        return Jwts.parser().verifyWith(signingKey).build()
+                .parseSignedClaims(token).getPayload();
     }
 }
