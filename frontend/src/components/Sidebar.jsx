@@ -1,5 +1,6 @@
 import { NavLink } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
+import "./Sidebar.css";
 
 const menus = {
   ADMIN: [
