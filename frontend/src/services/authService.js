@@ -87,9 +87,15 @@ export async function authenticatedFetch(url, options = {}) {
   let response = await send(auth?.token);
   if (response.status !== 401) return response;
 
-  const refreshed = await refreshAccessToken();
-  response = await send(refreshed.token);
-  return response;
+  try {
+    const refreshed = await refreshAccessToken();
+    response = await send(refreshed.token);
+    return response;
+  } catch (error) {
+    sessionStorage.removeItem(STORAGE_KEY);
+    window.dispatchEvent(new Event("dentalcare:session-expired"));
+    throw error;
+  }
 }
 
 export { API_URL };
