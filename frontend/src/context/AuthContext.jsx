@@ -23,6 +23,9 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     let active = true;
+    const handleSessionExpired = () => setAuth(null);
+    window.addEventListener("dentalcare:session-expired", handleSessionExpired);
+
     refreshAccessToken()
       .then((freshAuth) => {
         if (active) setAuth(freshAuth);
@@ -34,7 +37,10 @@ export function AuthProvider({ children }) {
       .finally(() => {
         if (active) setAuthLoading(false);
       });
-    return () => { active = false; };
+    return () => {
+      active = false;
+      window.removeEventListener("dentalcare:session-expired", handleSessionExpired);
+    };
   }, []);
 
   const login = async (username, password) => {
