@@ -3,42 +3,44 @@ import "./DashboardHome.css";
 
 const dashboardContent = {
   ADMIN: {
-    title: "Clinic Overview",
     subtitle: "Here is what is happening at your clinic today.",
     stats: [
-      ["Total Patients", "—", "Registered patient records", "♙"],
-      ["Today's Appointments", "—", "Scheduled visits today", "▣"],
-      ["Today's Revenue", "—", "Payments collected today", "₹"],
-      ["Pending Payments", "—", "Outstanding balances", "◷"],
-      ["Active Doctors", "—", "Doctors on the clinic roster", "♧"],
-      ["Appointments Waiting", "—", "Patients awaiting consultation", "⌛"]
+      ["Total Patients", "Registered patient records", "♙"],
+      ["Today's Appointments", "Visits scheduled for today", "▣"],
+      ["Completed Treatments", "Treatments completed today", "✓"],
+      ["Pending Payments", "Outstanding patient balances", "◷"],
+      ["Today's Revenue", "Payments collected today", "₹"]
     ],
-    panelTitle: "Clinic activity",
-    panelText: "Recent patient registrations, appointment updates and billing activity will appear here when the modules are connected."
+    primaryTitle: "Upcoming appointments",
+    primaryDescription: "The next scheduled clinic visits will appear here.",
+    secondaryTitle: "Recent patients",
+    secondaryDescription: "The latest patient registrations will appear here."
   },
   RECEPTIONIST: {
-    title: "Reception Workspace",
     subtitle: "Manage today's patient visits and front-desk activities.",
     stats: [
-      ["Today's Appointments", "—", "Scheduled visits", "▣"],
-      ["Waiting Patients", "—", "Patients checked in", "⌛"],
-      ["New Registrations", "—", "Patients registered today", "♙"],
-      ["Payments Collected", "—", "Payments received today", "₹"]
+      ["Today's Appointments", "Visits scheduled for today", "▣"],
+      ["Waiting Patients", "Patients checked in", "⌛"],
+      ["New Registrations", "Patients registered today", "♙"],
+      ["Payments Collected", "Payments received today", "₹"]
     ],
-    panelTitle: "Today's front-desk schedule",
-    panelText: "Today's appointment list and patient check-in activity will appear here when the appointment module is connected."
+    primaryTitle: "Today's appointment queue",
+    primaryDescription: "Appointment times, patient check-ins and visit status will appear here.",
+    secondaryTitle: "Recent registrations",
+    secondaryDescription: "Patients recently registered at reception will appear here."
   },
   DOCTOR: {
-    title: "Clinical Workspace",
     subtitle: "Your appointments and patient care overview.",
     stats: [
-      ["Today's Appointments", "—", "Your scheduled visits", "▣"],
-      ["Waiting Patients", "—", "Checked-in patients", "⌛"],
-      ["Completed Visits", "—", "Consultations completed today", "✓"],
-      ["Follow-ups", "—", "Upcoming patient reviews", "◷"]
+      ["Today's Appointments", "Your scheduled visits", "▣"],
+      ["Waiting Patients", "Patients checked in for you", "⌛"],
+      ["Completed Visits", "Consultations completed today", "✓"],
+      ["Follow-ups", "Upcoming patient reviews", "◷"]
     ],
-    panelTitle: "My appointment schedule",
-    panelText: "Your daily appointments, patient records and follow-up list will appear here when those modules are connected."
+    primaryTitle: "My upcoming appointments",
+    primaryDescription: "Your next patient visits and appointment status will appear here.",
+    secondaryTitle: "My recent patients",
+    secondaryDescription: "Patients you have recently consulted will appear here."
   }
 };
 
@@ -58,27 +60,45 @@ function DashboardHome() {
         <div className="today-chip">Today <strong>{new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</strong></div>
       </div>
 
-      <section className="stats-grid">
-        {content.stats.map(([label, value, note, icon]) => (
+      <section className="stats-grid" aria-label="Clinic summary">
+        {content.stats.map(([label, note, icon]) => (
           <article className="stat-card" key={label}>
-            <div className="stat-top"><span>{label}</span><span className="stat-icon">{icon}</span></div>
-            <strong className="stat-value">{value}</strong>
+            <div className="stat-top"><span>{label}</span><span className="stat-icon" aria-hidden="true">{icon}</span></div>
+            <strong className="stat-value">—</strong>
             <p>{note}</p>
           </article>
         ))}
       </section>
 
       <section className="dashboard-panels">
-        <article className="content-panel main-panel">
-          <div className="panel-heading"><div><h2>{content.panelTitle}</h2><p>Live information will be connected in the relevant module.</p></div><span className="panel-symbol">▤</span></div>
-          <div className="empty-state"><span>▦</span><strong>No live data yet</strong><p>{content.panelText}</p></div>
+        <article className="content-panel appointments-panel">
+          <div className="panel-heading">
+            <div><h2>{content.primaryTitle}</h2><p>{content.primaryDescription}</p></div>
+            <span className="panel-symbol" aria-hidden="true">▤</span>
+          </div>
+          <div className="table-empty-state">
+            <span aria-hidden="true">▦</span>
+            <strong>No appointment data available</strong>
+            <p>Appointment information will appear after the Appointment Management module is connected.</p>
+          </div>
         </article>
-        <article className="content-panel quick-panel">
-          <h2>Quick information</h2>
-          <div className="quick-row"><span>Signed-in role</span><strong>{auth?.role}</strong></div>
-          <div className="quick-row"><span>Account</span><strong>{displayName}</strong></div>
-          <div className="quick-row"><span>Authentication</span><strong>JWT secured</strong></div>
+
+        <article className="content-panel recent-panel">
+          <div className="panel-heading">
+            <div><h2>{content.secondaryTitle}</h2><p>{content.secondaryDescription}</p></div>
+            <span className="panel-symbol" aria-hidden="true">♙</span>
+          </div>
+          <div className="table-empty-state">
+            <span aria-hidden="true">♙</span>
+            <strong>No patient data available</strong>
+            <p>Patient information will appear after the Patient Management module is connected.</p>
+          </div>
         </article>
+      </section>
+
+      <section className="dashboard-footer-note">
+        <strong>Clinic overview</strong>
+        <span>Dashboard figures are populated from patient, appointment, treatment and payment records.</span>
       </section>
     </div>
   );
