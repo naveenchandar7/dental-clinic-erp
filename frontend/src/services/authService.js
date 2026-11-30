@@ -23,6 +23,7 @@ function saveAuth(data) {
     throw new Error("Invalid authentication response from server");
   }
   sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  window.dispatchEvent(new CustomEvent("dentalcare:token-refreshed", { detail: next }));
   return next;
 }
 
@@ -72,8 +73,8 @@ export function getAuthHeaders() {
   return auth?.token ? { Authorization: `Bearer ${auth.token}` } : {};
 }
 
-// Use this helper for every protected backend request. A 401 triggers one
-// silent refresh and one retry of the original request.
+// Use for protected API calls. A 401 gets one silent refresh and one retry.
+// If there is no local login marker, never attempt a refresh.
 export async function authenticatedFetch(url, options = {}) {
   const auth = readAuth();
   const send = (token) => fetch(url, {
@@ -85,11 +86,15 @@ export async function authenticatedFetch(url, options = {}) {
   });
 
   let response = await send(auth?.token);
-  if (response.status !== 401) return response;
+  if (response.status !== 401 || !auth?.token) return response;
 
   try {
     const refreshed = await refreshAccessToken();
     response = await send(refreshed.token);
+    if (response.status === 401) {
+      sessionStorage.removeItem(STORAGE_KEY);
+      window.dispatchEvent(new Event("dentalcare:session-expired"));
+    }
     return response;
   } catch (error) {
     sessionStorage.removeItem(STORAGE_KEY);
