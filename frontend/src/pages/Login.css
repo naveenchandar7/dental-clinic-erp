@@ -1,1 +1,48 @@
-/* Login page uses shared styles from App.css. */
+/* Login page styles only */
+.login-container { min-height: 100vh; display: flex; background: #f5f8fc; }
+.login-left { width: 50%; padding: 55px 65px; display: flex; flex-direction: column; justify-content: space-between; color: #fff; background: linear-gradient(145deg, #073b70, #087b9d); }
+.login-left .brand, .mobile-brand { display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 700; }
+.brand-icon { width: 42px; height: 42px; flex-shrink: 0; display: grid; place-items: center; border-radius: 12px; background: #fff; color: #087b9d; font-size: 25px; }
+.welcome-content { max-width: 470px; }
+.welcome-tag { color: #bceeff; font-size: 13px; letter-spacing: 2px; }
+.welcome-content h1 { margin: 25px 0; font-size: 52px; line-height: 1.2; }
+.welcome-content p { color: #d9edf8; font-size: 18px; line-height: 1.8; }
+.left-footer { color: #c5e7f2; font-size: 14px; }
+.login-right { width: 50%; display: flex; align-items: center; justify-content: center; padding: 30px; }
+.login-card { width: 100%; max-width: 430px; }
+.login-card h2 { margin-bottom: 10px; color: #173b5c; font-size: 34px; }
+.login-subtitle { margin-bottom: 35px; color: #718096; font-size: 16px; }
+.login-card form { display: flex; flex-direction: column; }
+.login-card label { margin-bottom: 9px; color: #334e68; font-size: 15px; font-weight: 600; }
+.login-card input { width: 100%; height: 52px; margin-bottom: 24px; padding: 0 15px; border: 1px solid #dce5ed; border-radius: 8px; outline: none; background: #fff; font-size: 16px; }
+.login-card input:focus { border-color: #0784a5; box-shadow: 0 0 0 3px #0784a51a; }
+.login-card form > button[type="submit"] { width: 100%; height: 52px; margin-top: 5px; border: 0; border-radius: 8px; background: #087b9d; color: #fff; font-size: 17px; font-weight: 700; }
+.login-card form > button[type="submit"]:hover { background: #075f80; }
+.login-card form > button[type="submit"]:disabled { opacity: .7; cursor: not-allowed; }
+.form-error { margin: 0 0 12px; color: #dc2626; font-size: 14px; }
+.form-success { margin: 0 0 12px; color: #15803d; font-size: 14px; }
+.forgot-note { margin-top: 20px; color: #64748b; text-align: center; font-size: 14px; }
+.security-note { margin-top: 28px; color: #718096; text-align: center; font-size: 13px; }
+.login-footer { margin-top: 60px; color: #94a3b8; text-align: center; font-size: 13px; }
+.mobile-brand { display: none; }
+@media (max-width: 1024px) {
+  .login-left { padding: 45px 35px; }
+  .welcome-content h1 { font-size: 42px; }
+  .login-right { padding: 25px; }
+}
+@media (max-width: 768px) {
+  .login-container { flex-direction: column; }
+  .login-left { display: none; }
+  .login-right { width: 100%; min-height: 100vh; padding: 32px 20px; }
+  .login-card { max-width: 440px; }
+  .mobile-brand { display: flex; margin-bottom: 35px; color: #173b5c; }
+  .mobile-brand .brand-icon { background: #087b9d; color: #fff; }
+  .login-card h2 { font-size: 30px; }
+  .login-footer { margin-top: 45px; }
+}
+@media (max-width: 380px) {
+  .login-right { padding: 25px 16px; }
+  .login-card h2 { font-size: 27px; }
+  .login-subtitle { margin-bottom: 28px; }
+  .security-note { line-height: 1.6; }
+}
