@@ -17,29 +17,77 @@ function readStoredAuth() {
   }
 }
 
+// The browser only reads exp to decide whether a refresh is needed.
+// The backend remains responsible for validating the JWT signature.
+function isAccessTokenExpired(token) {
+  try {
+    const payload = token.split(".")[1]
+      .replace(/-/g, "+")
+      .replace(/_/g, "/");
+    const claims = JSON.parse(atob(payload));
+    return !claims.exp || claims.exp * 1000 <= Date.now() + 5000;
+  } catch {
+    return true;
+  }
+}
+
 export function AuthProvider({ children }) {
   const [auth, setAuth] = useState(readStoredAuth);
   const [authLoading, setAuthLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
-    const handleSessionExpired = () => setAuth(null);
-    window.addEventListener("dentalcare:session-expired", handleSessionExpired);
 
-    refreshAccessToken()
-      .then((freshAuth) => {
+    const handleSessionExpired = () => {
+      sessionStorage.removeItem(STORAGE_KEY);
+      if (active) setAuth(null);
+    };
+    const handleTokenRefreshed = (event) => {
+      if (active && event.detail) setAuth(event.detail);
+    };
+
+    window.addEventListener("dentalcare:session-expired", handleSessionExpired);
+    window.addEventListener("dentalcare:token-refreshed", handleTokenRefreshed);
+
+    const restoreSession = async () => {
+      const storedAuth = readStoredAuth();
+
+      // No local login marker means this is a logged-out browser.
+      // Do not call /refresh just because the app mounted.
+      if (!storedAuth?.token || !storedAuth?.username || !storedAuth?.role) {
+        if (active) {
+          setAuth(null);
+          setAuthLoading(false);
+        }
+        return;
+      }
+
+      // Keep a still-valid access token. Refresh only when it is expired.
+      if (!isAccessTokenExpired(storedAuth.token)) {
+        if (active) {
+          setAuth(storedAuth);
+          setAuthLoading(false);
+        }
+        return;
+      }
+
+      try {
+        const freshAuth = await refreshAccessToken();
         if (active) setAuth(freshAuth);
-      })
-      .catch(() => {
+      } catch {
         sessionStorage.removeItem(STORAGE_KEY);
         if (active) setAuth(null);
-      })
-      .finally(() => {
+      } finally {
         if (active) setAuthLoading(false);
-      });
+      }
+    };
+
+    restoreSession();
+
     return () => {
       active = false;
       window.removeEventListener("dentalcare:session-expired", handleSessionExpired);
+      window.removeEventListener("dentalcare:token-refreshed", handleTokenRefreshed);
     };
   }, []);
 
@@ -48,6 +96,7 @@ export function AuthProvider({ children }) {
     if (!data.token || !data.username || !data.role) {
       throw new Error("Invalid login response from server");
     }
+
     const authData = {
       token: data.token,
       username: data.username,
@@ -60,11 +109,14 @@ export function AuthProvider({ children }) {
   };
 
   const logout = async () => {
+    // Clear the local login marker immediately so no later code can try
+    // to refresh this logged-out browser session.
+    sessionStorage.removeItem(STORAGE_KEY);
+    setAuth(null);
     try {
       await logoutRequest();
-    } finally {
-      sessionStorage.removeItem(STORAGE_KEY);
-      setAuth(null);
+    } catch {
+      // The user is still logged out locally if the server is unavailable.
     }
   };
 
