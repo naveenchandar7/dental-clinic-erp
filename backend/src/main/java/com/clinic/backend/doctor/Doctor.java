@@ -96,4 +96,21 @@ public class Doctor {
     public LocalDate getJoiningDate() { return joiningDate; }
     public String getStatus() { return status; }
     public User getUser() { return user; }
+
+    public void updateProfile(String fullName, String phone, String qualification,
+                              String specialization, int experience,
+                              String registrationNumber, LocalDate joiningDate) {
+        this.fullName = fullName;
+        this.phone = phone;
+        this.qualification = qualification;
+        this.specialization = specialization;
+        this.experience = experience;
+        this.registrationNumber = registrationNumber;
+        this.joiningDate = joiningDate;
+    }
+
+    public void setActive(boolean active) {
+        this.status = active ? "Active" : "Inactive";
+        this.user.setActive(active);
+    }
 }
