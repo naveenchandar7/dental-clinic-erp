@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import {
-  Activity, CheckCircle2, CirclePause, ClipboardList, FileText, Plus,
+  CheckCircle2, CirclePause, ClipboardList, FileText, Plus,
   Search, Stethoscope, Upload, UserRound, X
 } from "lucide-react";
 import "./DoctorManagement.css";
