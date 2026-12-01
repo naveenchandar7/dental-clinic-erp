@@ -137,7 +137,7 @@ function DoctorManagement() {
   };
 
   const openForm = () => {
-    setForm(initialForm);
+    setForm(getInitialForm());
     setErrors({});
     setShowForm(true);
   };
