@@ -7,7 +7,7 @@ import java.time.LocalDate;
 public record CreateDoctorRequest(
         @NotBlank @Size(max = 120) String fullName,
         @NotBlank @Email @Size(max = 254) String email,
-        @NotBlank @Pattern(regexp = "^[0-9+() .-]{10,20}$", message = "Enter a valid phone number") String phone,
+        @NotBlank @Pattern(regexp = "^(?=(?:\\\\D*\\\\d){10,15}\\\\D*$)[0-9+() .-]{10,20}$", message = "Enter a phone number containing 10 to 15 digits") String phone,
         @NotBlank @Size(max = 100) String qualification,
         @NotBlank @Size(max = 100) String specialization,
         @NotNull @Min(0) @Max(60) Integer experience,
