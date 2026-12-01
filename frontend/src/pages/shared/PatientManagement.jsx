@@ -13,6 +13,7 @@ function PatientManagement() {
   const { auth } = useAuth();
   const role = auth?.role || "";
   const readOnly = role === "DOCTOR";
+  const receptionistEditing = role === "RECEPTIONIST" && Boolean(editing);
   const workspace = role === "ADMIN" ? "admin" : role === "RECEPTIONIST" ? "reception" : "doctor";
   const endpoint = `${API_URL}/api/${workspace}/patients`;
 
@@ -190,7 +191,7 @@ function PatientManagement() {
                 <label className="patient-full-field">Address<textarea name="address" rows="2" maxLength="500" value={form.address} onChange={updateField} placeholder="Patient address" /></label>
               </div>
             </div>
-            <div className="patient-form-section"><h3><HeartPulse size={16} /> Medical Information</h3>
+            {(!receptionistEditing) && <div className="patient-form-section"><h3><HeartPulse size={16} /> Medical Information</h3>
               <div className="patient-form-grid">
                 <label className="patient-full-field">Known Allergies<textarea name="allergies" rows="2" maxLength="1000" value={form.allergies} onChange={updateField} placeholder="Mention known allergies, or write None / Not known" /></label>
                 <label className="patient-full-field">Existing Medical Conditions<textarea name="medicalConditions" rows="2" maxLength="1500" value={form.medicalConditions} onChange={updateField} placeholder="Mention existing conditions, or write None / Not known" /></label>
