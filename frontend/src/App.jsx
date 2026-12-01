@@ -8,6 +8,7 @@ import DoctorDashboard from "./pages/doctor/DoctorDashboard.jsx";
 import DashboardHome from "./pages/DashboardHome.jsx";
 import ModulePage from "./pages/ModulePage.jsx";
 import DoctorManagement from "./pages/admin/DoctorManagement.jsx";
+import PatientManagement from "./pages/shared/PatientManagement.jsx";
 
 function App() {
   return (
@@ -17,7 +18,8 @@ function App() {
         <Route path="/admin" element={<AdminDashboard />}>
           <Route index element={<DashboardHome />} />
           <Route path="doctors" element={<DoctorManagement />} />
-          {["patients","appointments","treatments","billing","payments","outstanding","reports","users","audit-logs","settings"].map((path) => (
+          <Route path="patients" element={<PatientManagement />} />
+          {["appointments","treatments","billing","payments","outstanding","reports","users","audit-logs","settings"].map((path) => (
             <Route key={path} path={path} element={<ModulePage title={path.split("-").map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ")} />} />
           ))}
         </Route>
@@ -25,7 +27,8 @@ function App() {
       <Route element={<ProtectedRoute allowedRoles={["RECEPTIONIST"]} />}>
         <Route path="/reception" element={<ReceptionDashboard />}>
           <Route index element={<DashboardHome />} />
-          {["patients","appointments","billing","payments"].map((path) => (
+          <Route path="patients" element={<PatientManagement />} />
+          {["appointments","billing","payments"].map((path) => (
             <Route key={path} path={path} element={<ModulePage title={path.replaceAll("-", " ").replace(/\\b\\w/g, (letter) => letter.toUpperCase())} />} />
           ))}
         </Route>
@@ -33,7 +36,8 @@ function App() {
       <Route element={<ProtectedRoute allowedRoles={["DOCTOR"]} />}>
         <Route path="/doctor" element={<DoctorDashboard />}>
           <Route index element={<DashboardHome />} />
-          {["appointments","patients","treatments","follow-ups"].map((path) => (
+          <Route path="patients" element={<PatientManagement />} />
+          {["appointments","treatments","follow-ups"].map((path) => (
             <Route key={path} path={path} element={<ModulePage title={path.replaceAll("-", " ").replace(/\\b\\w/g, (letter) => letter.toUpperCase())} />} />
           ))}
         </Route>
