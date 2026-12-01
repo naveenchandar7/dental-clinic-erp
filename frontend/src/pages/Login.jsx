@@ -28,7 +28,7 @@ function Login() {
     event.preventDefault();
     setError("");
     if (!username.trim() || !password) {
-      setError("Please enter your username and password.");
+      setError("Please enter your username/email and password.");
       return;
     }
     setLoading(true);
@@ -75,11 +75,11 @@ function Login() {
           <p className="login-subtitle">Please login to your account</p>
 
           <form noValidate onSubmit={handleSubmit}>
-            <label htmlFor="username">Username</label>
+            <label htmlFor="username">Username or Email</label>
             <input
               id="username"
               type="text"
-              placeholder="Enter your username"
+              placeholder="Enter your username or email"
               value={username}
               onChange={(event) => setUsername(event.target.value)}
               autoComplete="username"
