@@ -101,6 +101,7 @@ public class Doctor {
                               String specialization, int experience,
                               String registrationNumber, LocalDate joiningDate) {
         this.fullName = fullName;
+        this.user.setFullName(fullName);
         this.phone = phone;
         this.qualification = qualification;
         this.specialization = specialization;
