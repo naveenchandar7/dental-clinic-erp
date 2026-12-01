@@ -85,3 +85,9 @@
   .doctor-view-section dl { grid-template-columns: 1fr; }
   .doctor-modal > .doctor-modal-actions { padding-left: 17px; padding-right: 17px; }
 }
+
+.doctor-status.inactive { color: #a14b4b; background: #fff0f0; }
+.doctor-actions-cell { display: flex; align-items: center; gap: 10px; }
+.doctor-action-icon { display: inline-grid; place-items: center; width: 30px; height: 30px; border: 1px solid #e2eaf0; border-radius: 7px; color: #61788c; background: #fff; cursor: pointer; }
+.doctor-action-icon:hover { border-color: #9bc7d5; color: #087b9d; background: #f2f9fb; }
+.doctor-action-icon:disabled { cursor: not-allowed; opacity: .5; }
