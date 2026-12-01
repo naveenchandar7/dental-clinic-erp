@@ -7,6 +7,7 @@ import ReceptionDashboard from "./pages/reception/ReceptionDashboard.jsx";
 import DoctorDashboard from "./pages/doctor/DoctorDashboard.jsx";
 import DashboardHome from "./pages/DashboardHome.jsx";
 import ModulePage from "./pages/ModulePage.jsx";
+import DoctorManagement from "./pages/admin/DoctorManagement.jsx";
 
 function App() {
   return (
@@ -15,7 +16,8 @@ function App() {
       <Route element={<ProtectedRoute allowedRoles={["ADMIN"]} />}>
         <Route path="/admin" element={<AdminDashboard />}>
           <Route index element={<DashboardHome />} />
-          {["patients","appointments","staff","treatments","billing","payments","outstanding","reports","users","audit-logs","settings"].map((path) => (
+          <Route path="doctors" element={<DoctorManagement />} />
+          {["patients","appointments","treatments","billing","payments","outstanding","reports","users","audit-logs","settings"].map((path) => (
             <Route key={path} path={path} element={<ModulePage title={path.replaceAll("-", " ").replace(/\\b\\w/g, (letter) => letter.toUpperCase())} />} />
           ))}
         </Route>
