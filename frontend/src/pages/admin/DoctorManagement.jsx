@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   CheckCircle2, CirclePause, ClipboardList, FileText, Plus,
   Search, Stethoscope, Upload, UserRound, X
 } from "lucide-react";
+import { API_URL, authenticatedFetch } from "../../services/authService.js";
 import "./DoctorManagement.css";
 
 const getInitialForm = () => {
@@ -34,6 +35,27 @@ function DoctorManagement() {
   const [errors, setErrors] = useState({});
   const [photo, setPhoto] = useState("");
   const [photoName, setPhotoName] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [apiError, setApiError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    const loadDoctors = async () => {
+      try {
+        const response = await authenticatedFetch(`${API_URL}/api/admin/doctors`);
+        const data = await response.json().catch(() => []);
+        if (!response.ok) throw new Error(data.detail || data.message || data.error || "Unable to load doctors.");
+        if (active) setDoctors(data.map((doctor) => ({ ...doctor, photo: "", status: doctor.status || "Active" })));
+      } catch (error) {
+        if (active) setApiError(error.message || "Unable to load doctors.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    loadDoctors();
+    return () => { active = false; };
+  }, []);
 
   const filteredDoctors = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -114,18 +136,38 @@ function DoctorManagement() {
     setPhotoName(file.name);
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+    setApiError("");
     if (!validateForm()) return;
 
-    const nextId = `DOC${String(doctors.length + 1).padStart(3, "0")}`;
-    setDoctors((current) => [...current, {
-      ...form,
-      doctorId: nextId,
-      photo,
-      status: "Active"
-    }]);
-    resetForm();
+    setSubmitting(true);
+    try {
+      const response = await authenticatedFetch(`${API_URL}/api/admin/doctors`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fullName: form.fullName.trim(),
+          email: form.email.trim(),
+          phone: form.phone.trim(),
+          qualification: form.qualification.trim(),
+          specialization: form.specialization.trim(),
+          experience: Number(form.experience),
+          registrationNumber: form.registrationNumber.trim(),
+          joiningDate: form.joiningDate,
+          temporaryPassword: form.temporaryPassword
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.detail || data.message || data.error || "Unable to create doctor.");
+
+      setDoctors((current) => [...current, { ...data, photo: "" }]);
+      resetForm();
+    } catch (error) {
+      setApiError(error.message || "Unable to create doctor.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const resetForm = () => {
@@ -160,6 +202,8 @@ function DoctorManagement() {
         </button>
       </div>
 
+      {apiError && <p className="doctor-field-error" role="alert">{apiError}</p>}
+      {loading && <p className="doctor-form-note">Loading doctor records...</p>}
       <div className="doctor-stat-grid">
         <article className="doctor-stat-card">
           <span className="doctor-stat-icon"><Stethoscope size={21} /></span>
@@ -192,7 +236,9 @@ function DoctorManagement() {
           </label>
         </div>
 
-        {filteredDoctors.length === 0 ? (
+        {loading ? (
+          <div className="doctor-empty-state"><p>Loading doctor records...</p></div>
+        ) : filteredDoctors.length === 0 ? (
           <div className="doctor-empty-state">
             <div className="doctor-empty-icon"><Stethoscope size={27} /></div>
             <h3>{search ? "No doctors found" : "No doctors added yet"}</h3>
@@ -299,13 +345,13 @@ function DoctorManagement() {
               </div>
               <div className="doctor-modal-actions">
                 <button type="button" className="doctor-cancel-button" onClick={resetForm}>Cancel</button>
-                <button type="submit" className="doctor-primary-button">Create Doctor Profile</button>
+                <button type="submit" className="doctor-primary-button" disabled={submitting}>{submitting ? "Creating..." : "Create Doctor Profile"}</button>
               </div>
             </form>
           </section>
         </div>
       )}
-      <p className="doctor-dev-note">UI preview only — doctor records are currently held in page state. Database and login integration will be added next.</p>
+      <p className="doctor-dev-note">Doctor records are loaded from the clinic database.</p>
     </section>
   );
 }
