@@ -31,6 +31,7 @@ function DoctorManagement() {
   const [doctors, setDoctors] = useState([]);
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const [selectedDoctor, setSelectedDoctor] = useState(null);
   const [form, setForm] = useState(getInitialForm());
   const [errors, setErrors] = useState({});
   const [photo, setPhoto] = useState("");
@@ -260,7 +261,7 @@ function DoctorManagement() {
                     </div></td>
                     <td>{doctor.doctorId}</td><td>{doctor.specialization}</td><td>{doctor.phone}</td><td>{doctor.email}</td>
                     <td><span className="doctor-status">{doctor.status}</span></td>
-                    <td><button className="doctor-view-button" type="button" title="View doctor details">View</button></td>
+                    <td><button className="doctor-view-button" type="button" title="View doctor details" onClick={() => setSelectedDoctor(doctor)}>View</button></td>
                   </tr>
                 ))}
               </tbody>
@@ -348,6 +349,44 @@ function DoctorManagement() {
                 <button type="submit" className="doctor-primary-button" disabled={submitting}>{submitting ? "Creating..." : "Create Doctor Profile"}</button>
               </div>
             </form>
+          </section>
+        </div>
+      )}
+      {selectedDoctor && (
+        <div className="doctor-modal-backdrop" role="presentation" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setSelectedDoctor(null);
+        }}>
+          <section className="doctor-modal" role="dialog" aria-modal="true" aria-labelledby="doctor-view-title">
+            <div className="doctor-modal-heading">
+              <div>
+                <p className="doctor-eyebrow">DOCTOR PROFILE</p>
+                <h2 id="doctor-view-title">{selectedDoctor.fullName}</h2>
+                <p>{selectedDoctor.doctorId} · {selectedDoctor.status}</p>
+              </div>
+              <button type="button" className="doctor-close-button" onClick={() => setSelectedDoctor(null)} aria-label="Close"><X size={18} /></button>
+            </div>
+            <div className="doctor-view-details">
+              <div className="doctor-view-section">
+                <h3><UserRound size={16} /> Personal Information</h3>
+                <dl>
+                  <div><dt>Email Address</dt><dd>{selectedDoctor.email}</dd></div>
+                  <div><dt>Phone Number</dt><dd>{selectedDoctor.phone}</dd></div>
+                </dl>
+              </div>
+              <div className="doctor-view-section">
+                <h3><ClipboardList size={16} /> Professional Information</h3>
+                <dl>
+                  <div><dt>Qualification</dt><dd>{selectedDoctor.qualification}</dd></div>
+                  <div><dt>Specialization</dt><dd>{selectedDoctor.specialization}</dd></div>
+                  <div><dt>Years of Experience</dt><dd>{selectedDoctor.experience}</dd></div>
+                  <div><dt>Medical Registration Number</dt><dd>{selectedDoctor.registrationNumber}</dd></div>
+                  <div><dt>Joining Date</dt><dd>{selectedDoctor.joiningDate}</dd></div>
+                </dl>
+              </div>
+            </div>
+            <div className="doctor-modal-actions">
+              <button type="button" className="doctor-primary-button" onClick={() => setSelectedDoctor(null)}>Close</button>
+            </div>
           </section>
         </div>
       )}
