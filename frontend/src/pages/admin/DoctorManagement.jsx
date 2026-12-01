@@ -82,8 +82,9 @@ function DoctorManagement() {
       nextErrors.registrationNumber = "This medical registration number is already registered.";
     }
 
-    if (form.joiningDate && form.joiningDate > getInitialForm().joiningDate) {
-      nextErrors.joiningDate = "Joining date cannot be in the future.";
+    const today = getInitialForm().joiningDate;
+    if (form.joiningDate && form.joiningDate < today) {
+      nextErrors.joiningDate = "Joining date cannot be earlier than today.";
     }
 
     if (form.temporaryPassword && form.temporaryPassword.length < 8) {
@@ -278,7 +279,7 @@ function DoctorManagement() {
                     <ErrorText name="registrationNumber" />
                   </label>
                   <label className="doctor-form-field"><span className="doctor-field-label">Joining Date <b>*</b></span>
-                    <input name="joiningDate" type="date" max={getInitialForm().joiningDate} value={form.joiningDate} onChange={updateField} aria-invalid={Boolean(errors.joiningDate)} />
+                    <input name="joiningDate" type="date" min={getInitialForm().joiningDate} value={form.joiningDate} onChange={updateField} aria-invalid={Boolean(errors.joiningDate)} />
                     <ErrorText name="joiningDate" />
                   </label>
                 </div>
