@@ -281,7 +281,7 @@ function DoctorManagement() {
                       <strong>{doctor.fullName}</strong>
                     </div></td>
                     <td>{doctor.doctorId}</td><td>{doctor.specialization}</td><td>{doctor.phone}</td><td>{doctor.email}</td>
-                    <td><span className="doctor-status">{doctor.status}</span></td>
+                    <td><span className={`doctor-status ${doctor.status === "Inactive" ? "inactive" : ""}`}>{doctor.status}</span></td>
                     <td className="doctor-actions-cell"><button className="doctor-view-button" type="button" title="View doctor details" onClick={() => setSelectedDoctor(doctor)}>View</button><button className="doctor-action-icon" type="button" title="Edit doctor" onClick={() => openEditForm(doctor)}><Pencil size={15} /></button><button className="doctor-action-icon" type="button" title={doctor.status === "Active" ? "Deactivate doctor" : "Activate doctor"} onClick={() => toggleDoctorStatus(doctor)}><Power size={15} /></button></td>
                   </tr>
                 ))}
