@@ -8,7 +8,7 @@ const menus = {
     { section: "CLINIC OPERATIONS", items: [
       { label: "Patients", path: "/admin/patients", icon: "♙" },
       { label: "Appointments", path: "/admin/appointments", icon: "▣" },
-      { label: "Doctors & Staff", path: "/admin/staff", icon: "♧" },
+      { label: "Doctor Management", path: "/admin/doctors", icon: "♧" },
       { label: "Treatments", path: "/admin/treatments", icon: "✚" }
     ]},
     { section: "FINANCE", items: [
