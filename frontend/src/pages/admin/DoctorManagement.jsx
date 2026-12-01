@@ -5,9 +5,13 @@ import {
 } from "lucide-react";
 import "./DoctorManagement.css";
 
-const initialForm = {
-  fullName: "", email: "", phone: "", qualification: "", specialization: "",
-  experience: "", registrationNumber: "", joiningDate: "", temporaryPassword: ""
+const getInitialForm = () => {
+  const now = new Date();
+  const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+  return {
+    fullName: "", email: "", phone: "", qualification: "", specialization: "",
+    experience: "", registrationNumber: "", joiningDate: today, temporaryPassword: ""
+  };
 };
 
 const fieldLabels = {
@@ -26,7 +30,7 @@ function DoctorManagement() {
   const [doctors, setDoctors] = useState([]);
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState(initialForm);
+  const [form, setForm] = useState(getInitialForm());
   const [errors, setErrors] = useState({});
   const [photo, setPhoto] = useState("");
   const [photoName, setPhotoName] = useState("");
@@ -69,6 +73,17 @@ function DoctorManagement() {
       if (!Number.isInteger(years) || years < 0 || years > 60) {
         nextErrors.experience = "Experience must be a whole number between 0 and 60.";
       }
+    }
+
+    const registrationNumber = form.registrationNumber.trim();
+    if (registrationNumber && !/^[A-Za-z0-9][A-Za-z0-9/-]{3,29}$/.test(registrationNumber)) {
+      nextErrors.registrationNumber = "Use 4–30 letters, numbers, / or - (as printed on the certificate).";
+    } else if (registrationNumber && doctors.some((doctor) => doctor.registrationNumber.toLowerCase() === registrationNumber.toLowerCase())) {
+      nextErrors.registrationNumber = "This medical registration number is already registered.";
+    }
+
+    if (form.joiningDate && form.joiningDate > getInitialForm().joiningDate) {
+      nextErrors.joiningDate = "Joining date cannot be in the future.";
     }
 
     if (form.temporaryPassword && form.temporaryPassword.length < 8) {
@@ -114,7 +129,7 @@ function DoctorManagement() {
 
   const resetForm = () => {
     if (photo) URL.revokeObjectURL(photo);
-    setForm(initialForm);
+    setForm(getInitialForm());
     setErrors({});
     setPhoto("");
     setPhotoName("");
@@ -229,15 +244,15 @@ function DoctorManagement() {
                     </label>
                     <ErrorText name="photo" />
                   </div>
-                  <label className="doctor-form-field">Full Name <b>*</b>
+                  <label className="doctor-form-field"><span className="doctor-field-label">Full Name <b>*</b></span>
                     <input name="fullName" value={form.fullName} onChange={updateField} placeholder="Dr. Full Name" aria-invalid={Boolean(errors.fullName)} />
                     <ErrorText name="fullName" />
                   </label>
-                  <label className="doctor-form-field">Email Address <b>*</b>
+                  <label className="doctor-form-field"><span className="doctor-field-label">Email Address <b>*</b></span>
                     <input name="email" type="email" value={form.email} onChange={updateField} placeholder="doctor@example.com" aria-invalid={Boolean(errors.email)} />
                     <ErrorText name="email" />
                   </label>
-                  <label className="doctor-form-field">Phone Number <b>*</b>
+                  <label className="doctor-form-field"><span className="doctor-field-label">Phone Number <b>*</b></span>
                     <input name="phone" type="tel" value={form.phone} onChange={updateField} placeholder="Enter phone number" aria-invalid={Boolean(errors.phone)} />
                     <ErrorText name="phone" />
                   </label>
@@ -246,24 +261,24 @@ function DoctorManagement() {
               <div className="doctor-form-section">
                 <h3><ClipboardList size={16} /> Professional Information</h3>
                 <div className="doctor-form-grid">
-                  <label className="doctor-form-field">Qualification <b>*</b>
+                  <label className="doctor-form-field"><span className="doctor-field-label">Qualification <b>*</b></span>
                     <input name="qualification" value={form.qualification} onChange={updateField} placeholder="e.g. BDS, MDS" aria-invalid={Boolean(errors.qualification)} />
                     <ErrorText name="qualification" />
                   </label>
-                  <label className="doctor-form-field">Specialization <b>*</b>
+                  <label className="doctor-form-field"><span className="doctor-field-label">Specialization <b>*</b></span>
                     <input name="specialization" value={form.specialization} onChange={updateField} placeholder="e.g. Orthodontics" aria-invalid={Boolean(errors.specialization)} />
                     <ErrorText name="specialization" />
                   </label>
-                  <label className="doctor-form-field">Years of Experience <b>*</b>
+                  <label className="doctor-form-field"><span className="doctor-field-label">Years of Experience <b>*</b></span>
                     <input name="experience" type="number" min="0" max="60" value={form.experience} onChange={updateField} placeholder="e.g. 5" aria-invalid={Boolean(errors.experience)} />
                     <ErrorText name="experience" />
                   </label>
-                  <label className="doctor-form-field">Medical Registration Number <b>*</b>
-                    <input name="registrationNumber" value={form.registrationNumber} onChange={updateField} placeholder="Enter registration number" aria-invalid={Boolean(errors.registrationNumber)} />
+                  <label className="doctor-form-field"><span className="doctor-field-label">Medical Registration Number <b>*</b></span>
+                    <input name="registrationNumber" value={form.registrationNumber} onChange={updateField} placeholder="e.g. TNMC/R/12345" aria-invalid={Boolean(errors.registrationNumber)} />
                     <ErrorText name="registrationNumber" />
                   </label>
-                  <label className="doctor-form-field">Joining Date <b>*</b>
-                    <input name="joiningDate" type="date" value={form.joiningDate} onChange={updateField} aria-invalid={Boolean(errors.joiningDate)} />
+                  <label className="doctor-form-field"><span className="doctor-field-label">Joining Date <b>*</b></span>
+                    <input name="joiningDate" type="date" max={getInitialForm().joiningDate} value={form.joiningDate} onChange={updateField} aria-invalid={Boolean(errors.joiningDate)} />
                     <ErrorText name="joiningDate" />
                   </label>
                 </div>
@@ -271,15 +286,15 @@ function DoctorManagement() {
               <div className="doctor-form-section">
                 <h3><FileText size={16} /> Login Account</h3>
                 <div className="doctor-form-grid">
-                  <label className="doctor-form-field">Username / Email
+                  <label className="doctor-form-field">Login Email
                     <input value={form.email} readOnly placeholder="Enter email above" />
                   </label>
-                  <label className="doctor-form-field">Temporary Password <b>*</b>
+                  <label className="doctor-form-field"><span className="doctor-field-label">Temporary Password <b>*</b></span>
                     <input name="temporaryPassword" type="password" value={form.temporaryPassword} onChange={updateField} placeholder="Set temporary password" aria-invalid={Boolean(errors.temporaryPassword)} />
                     <ErrorText name="temporaryPassword" />
                   </label>
                 </div>
-                <p className="doctor-form-note">Login role will be set to DOCTOR. The doctor must change this temporary password on first login.</p>
+                <p className="doctor-form-note">The doctor will sign in using this email address. Login role will be set to DOCTOR. The doctor must change this temporary password on first login.</p>
               </div>
               <div className="doctor-modal-actions">
                 <button type="button" className="doctor-cancel-button" onClick={resetForm}>Cancel</button>
