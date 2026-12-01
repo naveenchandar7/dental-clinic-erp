@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
+import { ArrowRight, Eye, EyeOff, LockKeyhole, Stethoscope } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import "./Login.css";
 
@@ -26,10 +27,14 @@ function Login() {
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
+    if (!username.trim() || !password) {
+      setError("Please enter your username and password.");
+      return;
+    }
     setLoading(true);
 
     try {
-      const user = await login(username, password);
+      const user = await login(username.trim(), password);
       setPassword("");
       setShowPassword(false);
 
@@ -39,7 +44,7 @@ function Login() {
         setError("Your account does not have a supported role.");
       }
     } catch (err) {
-      setError(err.message || "Unable to login. Please try again.");
+      setError(err.message || "Unable to sign in. Please check your credentials and try again.");
     } finally {
       setLoading(false);
     }
@@ -49,7 +54,7 @@ function Login() {
     <div className="login-container">
       <div className="login-left">
         <div className="brand">
-          <div className="brand-icon">✚</div>
+          <div className="brand-icon"><Stethoscope size={24} strokeWidth={1.9} /></div>
           <span>DentalCare ERP</span>
         </div>
         <div className="welcome-content">
@@ -63,13 +68,13 @@ function Login() {
       <div className="login-right">
         <div className="login-card">
           <div className="mobile-brand">
-            <div className="brand-icon">✚</div>
+            <div className="brand-icon"><Stethoscope size={22} strokeWidth={1.9} /></div>
             DentalCare ERP
           </div>
           <h2>Welcome Back!</h2>
           <p className="login-subtitle">Please login to your account</p>
 
-          <form onSubmit={handleSubmit}>
+          <form noValidate onSubmit={handleSubmit}>
             <label htmlFor="username">Username</label>
             <input
               id="username"
@@ -78,7 +83,6 @@ function Login() {
               value={username}
               onChange={(event) => setUsername(event.target.value)}
               autoComplete="username"
-              required
             />
 
             <label htmlFor="password">Password</label>
@@ -90,7 +94,6 @@ function Login() {
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 autoComplete="current-password"
-                required
               />
               <button
                 type="button"
@@ -99,29 +102,18 @@ function Login() {
                 aria-label={showPassword ? "Hide password" : "Show password"}
                 aria-pressed={showPassword}
               >
-                {showPassword ? (
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z" />
-                    <circle cx="12" cy="12" r="2.7" />
-                    <path d="m3 3 18 18" />
-                  </svg>
-                ) : (
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z" />
-                    <circle cx="12" cy="12" r="2.7" />
-                  </svg>
-                )}
+                {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
               </button>
             </div>
 
             {error && <p className="form-error" role="alert">{error}</p>}
             <button type="submit" disabled={loading}>
-              {loading ? "Signing in..." : "Sign In →"}
+              {loading ? "Signing in..." : <>Sign In <ArrowRight size={17} /></>}
             </button>
           </form>
 
           <p className="forgot-note">Forgot password? Contact your administrator.</p>
-          <p className="security-note">🔒 Your account is protected with secure authentication.</p>
+          <p className="security-note"><LockKeyhole size={15} /> Your account is protected with secure authentication.</p>
           <div className="login-footer">© 2026 DentalCare ERP. All rights reserved.</div>
         </div>
       </div>
