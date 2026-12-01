@@ -10,5 +10,5 @@ public record UpdateDoctorRequest(
         @NotBlank @Size(max = 100) String specialization,
         @NotNull @Min(0) @Max(60) Integer experience,
         @NotBlank @Pattern(regexp = "^[A-Za-z0-9][A-Za-z0-9/-]{3,29}$", message = "Use 4–30 letters, numbers, / or -") String registrationNumber,
-        @NotNull @FutureOrPresent LocalDate joiningDate
+        @NotNull LocalDate joiningDate
 ) {}
