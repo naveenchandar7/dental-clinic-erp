@@ -1,6 +1,7 @@
 package com.clinic.backend.patient;
 
 import com.clinic.backend.patient.dto.PatientRequest;
+import com.clinic.backend.patient.dto.PatientPersonalRequest;
 import com.clinic.backend.patient.dto.PatientResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -29,7 +30,7 @@ public class ReceptionPatientController {
 
     @PutMapping("/{patientId}")
     public PatientResponse updatePatient(@PathVariable String patientId,
-                                         @Valid @RequestBody PatientRequest request) {
-        return patientService.update(patientId, request);
+                                         @Valid @RequestBody PatientPersonalRequest request) {
+        return patientService.updatePersonalDetails(patientId, request);
     }
 }
