@@ -70,3 +70,18 @@
   .doctor-modal { max-height: 94vh; }
   .doctor-modal-heading, .doctor-modal form { padding-left: 17px; padding-right: 17px; }
 }
+
+
+.doctor-view-details { padding: 8px 26px 4px; }
+.doctor-view-section { padding: 17px 0; border-bottom: 1px solid #edf1f5; }
+.doctor-view-section h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; color: #29445d; font-size: 13px; }
+.doctor-view-section dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px 20px; margin: 0; }
+.doctor-view-section dl div { min-width: 0; }
+.doctor-view-section dt { margin-bottom: 5px; color: #8795a5; font-size: 11px; font-weight: 600; }
+.doctor-view-section dd { margin: 0; color: #29445d; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.doctor-modal > .doctor-modal-actions { padding: 16px 26px 22px; }
+@media (max-width: 600px) {
+  .doctor-view-details { padding-left: 17px; padding-right: 17px; }
+  .doctor-view-section dl { grid-template-columns: 1fr; }
+  .doctor-modal > .doctor-modal-actions { padding-left: 17px; padding-right: 17px; }
+}
