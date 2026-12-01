@@ -147,7 +147,7 @@ function DoctorManagement() {
               <div className="doctor-form-section">
                 <h3>Personal Information</h3>
                 <div className="doctor-form-grid">
-                  <label className="doctor-photo-field">
+                  <div className="doctor-photo-field">
                     <span>Profile Photo <small>(Optional)</small></span>
                     <label className="doctor-photo-upload">
                       {photo ? <img src={photo} alt="Doctor preview" /> : <span className="doctor-photo-placeholder">＋</span>}
