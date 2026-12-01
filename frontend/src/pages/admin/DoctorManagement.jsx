@@ -107,7 +107,7 @@ function DoctorManagement() {
     }
 
     const today = getInitialForm().joiningDate;
-    if (form.joiningDate && form.joiningDate < today) {
+    if (form.joiningDate && form.joiningDate < today && form.joiningDate !== editingDoctor?.joiningDate) {
       nextErrors.joiningDate = "Joining date cannot be earlier than today.";
     }
 
@@ -364,7 +364,7 @@ function DoctorManagement() {
                   </label>
                 </div>
                 <p className="doctor-form-note">The doctor will sign in using this email address. Login role will be set to DOCTOR. The doctor must change this temporary password on first login.</p>
-              </div>}}
+              </div>}
               <div className="doctor-modal-actions">
                 <button type="button" className="doctor-cancel-button" onClick={resetForm}>Cancel</button>
                 <button type="submit" className="doctor-primary-button" disabled={submitting}>{submitting ? "Saving..." : editingDoctor ? "Save Changes" : "Create Doctor Profile"}</button>
