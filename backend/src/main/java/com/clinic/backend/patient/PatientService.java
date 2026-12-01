@@ -2,6 +2,7 @@ package com.clinic.backend.patient;
 
 import com.clinic.backend.patient.dto.PatientRequest;
 import com.clinic.backend.patient.dto.PatientResponse;
+import com.clinic.backend.patient.dto.PatientPersonalRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -55,6 +56,19 @@ public class PatientService {
                 phone, cleanNullable(request.email()), cleanNullable(request.address()),
                 cleanNullable(request.bloodGroup()), cleanNullable(request.allergies()),
                 cleanNullable(request.medicalConditions()));
+        return PatientResponse.from(patientRepository.save(patient));
+    }
+
+    @Transactional
+    public PatientResponse updatePersonalDetails(String patientId, PatientPersonalRequest request) {
+        Patient patient = getPatient(patientId);
+        String phone = request.phone().trim();
+        if (patientRepository.existsByPhoneAndPatientIdNot(phone, patientId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Another patient already uses this phone number");
+        }
+        patient.updateDetails(clean(request.fullName()), request.dateOfBirth(), request.gender(),
+                phone, cleanNullable(request.email()), cleanNullable(request.address()),
+                cleanNullable(request.bloodGroup()), patient.getAllergies(), patient.getMedicalConditions());
         return PatientResponse.from(patientRepository.save(patient));
     }
 
