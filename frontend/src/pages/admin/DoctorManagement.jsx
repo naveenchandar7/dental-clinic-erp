@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   CheckCircle2, CirclePause, ClipboardList, FileText, Plus,
-  Search, Stethoscope, Upload, UserRound, X
+  Search, Stethoscope, Upload, UserRound, X, Pencil, Power
 } from "lucide-react";
 import { API_URL, authenticatedFetch } from "../../services/authService.js";
 import "./DoctorManagement.css";
@@ -32,6 +32,7 @@ function DoctorManagement() {
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [selectedDoctor, setSelectedDoctor] = useState(null);
+  const [editingDoctor, setEditingDoctor] = useState(null);
   const [form, setForm] = useState(getInitialForm());
   const [errors, setErrors] = useState({});
   const [photo, setPhoto] = useState("");
@@ -82,7 +83,7 @@ function DoctorManagement() {
     const email = form.email.trim();
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       nextErrors.email = "Please enter a valid email address.";
-    } else if (email && doctors.some((doctor) => doctor.email.toLowerCase() === email.toLowerCase())) {
+    } else if (!editingDoctor && email && doctors.some((doctor) => doctor.email.toLowerCase() === email.toLowerCase())) {
       nextErrors.email = "A doctor account with this email already exists.";
     }
 
@@ -101,7 +102,7 @@ function DoctorManagement() {
     const registrationNumber = form.registrationNumber.trim();
     if (registrationNumber && !/^[A-Za-z0-9][A-Za-z0-9/-]{3,29}$/.test(registrationNumber)) {
       nextErrors.registrationNumber = "Use 4–30 letters, numbers, / or - (as printed on the certificate).";
-    } else if (registrationNumber && doctors.some((doctor) => doctor.registrationNumber.toLowerCase() === registrationNumber.toLowerCase())) {
+    } else if (registrationNumber && doctors.some((doctor) => doctor.doctorId !== editingDoctor?.doctorId && doctor.registrationNumber.toLowerCase() === registrationNumber.toLowerCase())) {
       nextErrors.registrationNumber = "This medical registration number is already registered.";
     }
 
@@ -110,7 +111,7 @@ function DoctorManagement() {
       nextErrors.joiningDate = "Joining date cannot be earlier than today.";
     }
 
-    if (form.temporaryPassword && form.temporaryPassword.length < 8) {
+    if (!editingDoctor && form.temporaryPassword && form.temporaryPassword.length < 8) {
       nextErrors.temporaryPassword = "Temporary password must contain at least 8 characters.";
     }
 
@@ -141,39 +142,58 @@ function DoctorManagement() {
     event.preventDefault();
     setApiError("");
     if (!validateForm()) return;
-
     setSubmitting(true);
     try {
-      const response = await authenticatedFetch(`${API_URL}/api/admin/doctors`, {
-        method: "POST",
+      const payload = {
+        fullName: form.fullName.trim(), phone: form.phone.trim(),
+        qualification: form.qualification.trim(), specialization: form.specialization.trim(),
+        experience: Number(form.experience), registrationNumber: form.registrationNumber.trim(),
+        joiningDate: form.joiningDate
+      };
+      const url = editingDoctor
+        ? `${API_URL}/api/admin/doctors/${encodeURIComponent(editingDoctor.doctorId)}`
+        : `${API_URL}/api/admin/doctors`;
+      const response = await authenticatedFetch(url, {
+        method: editingDoctor ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          fullName: form.fullName.trim(),
-          email: form.email.trim(),
-          phone: form.phone.trim(),
-          qualification: form.qualification.trim(),
-          specialization: form.specialization.trim(),
-          experience: Number(form.experience),
-          registrationNumber: form.registrationNumber.trim(),
-          joiningDate: form.joiningDate,
-          temporaryPassword: form.temporaryPassword
-        })
+        body: JSON.stringify(editingDoctor ? payload : { ...payload, email: form.email.trim(), temporaryPassword: form.temporaryPassword })
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.detail || data.message || data.error || "Unable to create doctor.");
-
-      setDoctors((current) => [...current, { ...data, photo: "" }]);
+      if (!response.ok) throw new Error(data.detail || data.message || data.error || "Unable to save doctor.");
+      setDoctors((current) => editingDoctor
+        ? current.map((doctor) => doctor.doctorId === data.doctorId ? { ...doctor, ...data } : doctor)
+        : [...current, { ...data, photo: "" }]);
       resetForm();
     } catch (error) {
-      setApiError(error.message || "Unable to create doctor.");
-    } finally {
-      setSubmitting(false);
+      setApiError(error.message || "Unable to save doctor.");
+    } finally { setSubmitting(false); }
+  };
+
+  const openEditForm = (doctor) => {
+    setEditingDoctor(doctor);
+    setForm({ fullName: doctor.fullName, email: doctor.email, phone: doctor.phone, qualification: doctor.qualification, specialization: doctor.specialization, experience: String(doctor.experience), registrationNumber: doctor.registrationNumber, joiningDate: doctor.joiningDate, temporaryPassword: "" });
+    setErrors({});
+    setApiError("");
+    setShowForm(true);
+  };
+
+  const toggleDoctorStatus = async (doctor) => {
+    setApiError("");
+    try {
+      const nextActive = doctor.status !== "Active";
+      const response = await authenticatedFetch(`${API_URL}/api/admin/doctors/${encodeURIComponent(doctor.doctorId)}/status?active=${nextActive}`, { method: "PATCH" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.detail || data.message || data.error || "Unable to update doctor status.");
+      setDoctors((current) => current.map((item) => item.doctorId === data.doctorId ? { ...item, ...data } : item));
+    } catch (error) {
+      setApiError(error.message || "Unable to update doctor status.");
     }
   };
 
   const resetForm = () => {
     if (photo) URL.revokeObjectURL(photo);
     setForm(getInitialForm());
+    setEditingDoctor(null);
     setErrors({});
     setPhoto("");
     setPhotoName("");
@@ -181,6 +201,7 @@ function DoctorManagement() {
   };
 
   const openForm = () => {
+    setEditingDoctor(null);
     setForm(getInitialForm());
     setErrors({});
     setShowForm(true);
@@ -261,7 +282,7 @@ function DoctorManagement() {
                     </div></td>
                     <td>{doctor.doctorId}</td><td>{doctor.specialization}</td><td>{doctor.phone}</td><td>{doctor.email}</td>
                     <td><span className="doctor-status">{doctor.status}</span></td>
-                    <td><button className="doctor-view-button" type="button" title="View doctor details" onClick={() => setSelectedDoctor(doctor)}>View</button></td>
+                    <td className="doctor-actions-cell"><button className="doctor-view-button" type="button" title="View doctor details" onClick={() => setSelectedDoctor(doctor)}>View</button><button className="doctor-action-icon" type="button" title="Edit doctor" onClick={() => openEditForm(doctor)}><Pencil size={15} /></button><button className="doctor-action-icon" type="button" title={doctor.status === "Active" ? "Deactivate doctor" : "Activate doctor"} onClick={() => toggleDoctorStatus(doctor)}><Power size={15} /></button></td>
                   </tr>
                 ))}
               </tbody>
@@ -276,7 +297,7 @@ function DoctorManagement() {
         }}>
           <section className="doctor-modal" role="dialog" aria-modal="true" aria-labelledby="doctor-form-title">
             <div className="doctor-modal-heading">
-              <div><p className="doctor-eyebrow">DOCTOR PROFILE</p><h2 id="doctor-form-title">Add New Doctor</h2><p>Enter the doctor's personal and professional details.</p></div>
+              <div><p className="doctor-eyebrow">DOCTOR PROFILE</p><h2 id="doctor-form-title">{editingDoctor ? "Edit Doctor Profile" : "Add New Doctor"}</h2><p>Enter the doctor's personal and professional details.</p></div>
               <button type="button" className="doctor-close-button" onClick={resetForm} aria-label="Close"><X size={18} /></button>
             </div>
             <form noValidate onSubmit={handleSubmit}>
@@ -297,7 +318,7 @@ function DoctorManagement() {
                     <ErrorText name="fullName" />
                   </label>
                   <label className="doctor-form-field"><span className="doctor-field-label">Email Address <b>*</b></span>
-                    <input name="email" type="email" value={form.email} onChange={updateField} placeholder="doctor@example.com" aria-invalid={Boolean(errors.email)} />
+                    <input name="email" type="email" value={form.email} onChange={updateField} placeholder="doctor@example.com" readOnly={Boolean(editingDoctor)} aria-invalid={Boolean(errors.email)} />
                     <ErrorText name="email" />
                   </label>
                   <label className="doctor-form-field"><span className="doctor-field-label">Phone Number <b>*</b></span>
@@ -331,7 +352,7 @@ function DoctorManagement() {
                   </label>
                 </div>
               </div>
-              <div className="doctor-form-section">
+              {!editingDoctor && <div className="doctor-form-section">
                 <h3><FileText size={16} /> Login Account</h3>
                 <div className="doctor-form-grid">
                   <label className="doctor-form-field">Login Email
@@ -343,10 +364,10 @@ function DoctorManagement() {
                   </label>
                 </div>
                 <p className="doctor-form-note">The doctor will sign in using this email address. Login role will be set to DOCTOR. The doctor must change this temporary password on first login.</p>
-              </div>
+              </div>}
               <div className="doctor-modal-actions">
                 <button type="button" className="doctor-cancel-button" onClick={resetForm}>Cancel</button>
-                <button type="submit" className="doctor-primary-button" disabled={submitting}>{submitting ? "Creating..." : "Create Doctor Profile"}</button>
+                <button type="submit" className="doctor-primary-button" disabled={submitting}>{submitting ? "Saving..." : editingDoctor ? "Save Changes" : "Create Doctor Profile"}</button>
               </div>
             </form>
           </section>
