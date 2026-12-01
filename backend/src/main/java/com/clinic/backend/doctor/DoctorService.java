@@ -2,6 +2,7 @@ package com.clinic.backend.doctor;
 
 import com.clinic.backend.doctor.dto.CreateDoctorRequest;
 import com.clinic.backend.doctor.dto.DoctorResponse;
+import com.clinic.backend.doctor.dto.UpdateDoctorRequest;
 import com.clinic.backend.user.Role;
 import com.clinic.backend.user.User;
 import com.clinic.backend.user.UserRepository;
@@ -32,6 +33,37 @@ public class DoctorService {
     public List<DoctorResponse> findAll() {
         return doctorRepository.findAllByOrderByIdAsc()
                 .stream().map(DoctorResponse::from).toList();
+    }
+
+    @Transactional
+    public DoctorResponse update(String doctorId, UpdateDoctorRequest request) {
+        Doctor doctor = doctorRepository.findByDoctorId(doctorId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Doctor not found"));
+
+        String registrationNumber = request.registrationNumber().trim().toUpperCase(Locale.ROOT);
+        if (!doctor.getRegistrationNumber().equalsIgnoreCase(registrationNumber)
+                && doctorRepository.existsByRegistrationNumberIgnoreCase(registrationNumber)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This medical registration number is already registered");
+        }
+
+        doctor.updateProfile(
+                request.fullName().trim(),
+                request.phone().trim(),
+                request.qualification().trim(),
+                request.specialization().trim(),
+                request.experience(),
+                registrationNumber,
+                request.joiningDate()
+        );
+        return DoctorResponse.from(doctorRepository.save(doctor));
+    }
+
+    @Transactional
+    public DoctorResponse updateStatus(String doctorId, boolean active) {
+        Doctor doctor = doctorRepository.findByDoctorId(doctorId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Doctor not found"));
+        doctor.setActive(active);
+        return DoctorResponse.from(doctorRepository.save(doctor));
     }
 
     @Transactional
