@@ -77,3 +77,11 @@
   from { opacity: 0; transform: translateY(-8px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+
+/* Keep the AM/PM controls readable in narrower browser windows. */
+@media (max-width: 1100px) {
+  .appointment-form-row { grid-template-columns: 1fr; }
+  .appointment-time12 { max-width: 320px; }
+  .appointment-time12 select { min-width: 72px; }
+}
