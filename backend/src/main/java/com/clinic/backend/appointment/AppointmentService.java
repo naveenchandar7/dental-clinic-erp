@@ -12,6 +12,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class AppointmentService {
@@ -46,7 +47,7 @@ public class AppointmentService {
         Doctor doctor = activeDoctor(request.doctorId());
         validateTime(request);
         ensureAvailable(request, null);
-        String id = "APT" + String.format("%06d", appointments.count() + 1);
+        String id = "APT" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         return AppointmentResponse.from(appointments.save(new Appointment(id, patient, doctor,
             request.appointmentDate(), request.startTime(), request.endTime(), clean(request.reason()))));
     }
@@ -80,39 +81,20 @@ public class AppointmentService {
     }
 
     private void ensureAvailable(AppointmentRequest r, String currentId) {
-        boolean doctorBusy = appointments.existsByDoctor_DoctorIdAndAppointmentDateAndStatusNotAndStartTimeLessThanAndEndTimeGreaterThan(
-            r.doctorId(), r.appointmentDate(), AppointmentStatus.CANCELLED, r.endTime(), r.startTime());
-        boolean patientBusy = appointments.existsByPatient_PatientIdAndAppointmentDateAndStatusNotAndStartTimeLessThanAndEndTimeGreaterThan(
-            r.patientId(), r.appointmentDate(), AppointmentStatus.CANCELLED, r.endTime(), r.startTime());
-        if (currentId != null) {
-            Appointment current = get(currentId);
-            if (current.getDoctor().getDoctorId().equals(r.doctorId())
-                && current.getAppointmentDate().equals(r.appointmentDate())
-                && current.getStartTime().isBefore(r.endTime()) && current.getEndTime().isAfter(r.startTime())) {
-                doctorBusy = hasOtherDoctorConflict(r, currentId);
-            }
-            if (current.getPatient().getPatientId().equals(r.patientId())
-                && current.getAppointmentDate().equals(r.appointmentDate())
-                && current.getStartTime().isBefore(r.endTime()) && current.getEndTime().isAfter(r.startTime())) {
-                patientBusy = hasOtherPatientConflict(r, currentId);
-            }
-        }
+        boolean doctorBusy = currentId == null
+            ? appointments.existsByDoctor_DoctorIdAndAppointmentDateAndStatusNotAndStartTimeLessThanAndEndTimeGreaterThan(
+                r.doctorId(), r.appointmentDate(), AppointmentStatus.CANCELLED, r.endTime(), r.startTime())
+            : appointments.existsByDoctor_DoctorIdAndAppointmentDateAndStatusNotAndAppointmentIdNotAndStartTimeLessThanAndEndTimeGreaterThan(
+                r.doctorId(), r.appointmentDate(), AppointmentStatus.CANCELLED, currentId, r.endTime(), r.startTime());
+
+        boolean patientBusy = currentId == null
+            ? appointments.existsByPatient_PatientIdAndAppointmentDateAndStatusNotAndStartTimeLessThanAndEndTimeGreaterThan(
+                r.patientId(), r.appointmentDate(), AppointmentStatus.CANCELLED, r.endTime(), r.startTime())
+            : appointments.existsByPatient_PatientIdAndAppointmentDateAndStatusNotAndAppointmentIdNotAndStartTimeLessThanAndEndTimeGreaterThan(
+                r.patientId(), r.appointmentDate(), AppointmentStatus.CANCELLED, currentId, r.endTime(), r.startTime());
+
         if (doctorBusy) throw new ResponseStatusException(HttpStatus.CONFLICT, "Doctor already has an appointment during this time");
         if (patientBusy) throw new ResponseStatusException(HttpStatus.CONFLICT, "Patient already has an appointment during this time");
-    }
-
-    private boolean hasOtherDoctorConflict(AppointmentRequest r, String id) {
-        return appointments.findAll().stream().anyMatch(a -> !a.getAppointmentId().equals(id)
-            && a.getDoctor().getDoctorId().equals(r.doctorId()) && a.getAppointmentDate().equals(r.appointmentDate())
-            && a.getStatus() != AppointmentStatus.CANCELLED && a.getStartTime().isBefore(r.endTime())
-            && a.getEndTime().isAfter(r.startTime()));
-    }
-
-    private boolean hasOtherPatientConflict(AppointmentRequest r, String id) {
-        return appointments.findAll().stream().anyMatch(a -> !a.getAppointmentId().equals(id)
-            && a.getPatient().getPatientId().equals(r.patientId()) && a.getAppointmentDate().equals(r.appointmentDate())
-            && a.getStatus() != AppointmentStatus.CANCELLED && a.getStartTime().isBefore(r.endTime())
-            && a.getEndTime().isAfter(r.startTime()));
     }
 
     private void validateTime(AppointmentRequest r) {
