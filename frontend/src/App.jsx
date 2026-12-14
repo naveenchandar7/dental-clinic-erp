@@ -39,7 +39,7 @@ function App() {
           <Route index element={<DashboardHome />} />
           <Route path="patients" element={<PatientManagement />} />
           {["appointments","treatments","follow-ups"].map((path) => (
-            <Route key={path} path={path} element={<ModulePage title={path.replaceAll("-", " ").replace(/\\b\\w/g, (letter) => letter.toUpperCase())} />} />
+            <Route key={path} path={path} element={path === "appointments" ? <AppointmentManagement /> : <ModulePage title={path.replaceAll("-", " ").replace(/\\b\\w/g, (letter) => letter.toUpperCase())} />} />
           ))}
         </Route>
       </Route>
