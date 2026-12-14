@@ -80,7 +80,8 @@ function AppointmentManagement() {
         setDoctors(doctorRows.filter((d) => d.status === "Active"));
       }
     } catch (e) {
-      setError(e.message || "Unable to load appointments");
+      setError("");
+      setToast({ type: "error", message: e.message || "Unable to load appointments." });
     } finally {
       setLoading(false);
     }
@@ -172,7 +173,7 @@ function AppointmentManagement() {
           <p className="appointment-subtitle">{readOnly ? "View your scheduled patient appointments." : "Schedule and manage patient visits."}</p></div>
         {!readOnly && <button className="appointment-primary" onClick={openCreate}><Plus size={17}/> New Appointment</button>}
       </div>
-      {error && <p className="appointment-error" role="alert">{error}</p>}
+
       <div className="appointment-summary">
         <div><CalendarDays/><span>Total appointments</span><strong>{appointments.length}</strong></div>
         <div><Clock3/><span>Scheduled</span><strong>{appointments.filter(a => a.status === "SCHEDULED").length}</strong></div>
