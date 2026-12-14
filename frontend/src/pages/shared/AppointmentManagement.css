@@ -35,3 +35,45 @@
   line-height: 1.45;
   font-weight: 600;
 }
+
+
+/* App-owned notifications and confirmation dialog (no browser alert/confirm UI). */
+.appointment-toast {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  z-index: 3000;
+  width: min(390px, calc(100vw - 32px));
+  padding: 17px 48px 16px 18px;
+  border: 1px solid #d9e7ed;
+  border-left: 5px solid #087f9e;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 12px 38px #122d4430;
+  color: #29445d;
+  animation: appointment-toast-in .18s ease-out;
+}
+.appointment-toast.toast-error { border-left-color: #c83d37; }
+.appointment-toast span { display: block; font-size: 14px; font-weight: 750; }
+.appointment-toast p { margin: 6px 0 0; color: #52677b; font-size: 13px; line-height: 1.5; }
+.appointment-toast button {
+  position: absolute; top: 12px; right: 12px; display: grid; place-items: center;
+  width: 28px; height: 28px; border: 0; border-radius: 6px; background: #f1f4f7;
+  color: #607386; cursor: pointer;
+}
+.appointment-confirm-backdrop {
+  position: fixed; inset: 0; z-index: 2500; display: grid; place-items: center;
+  padding: 20px; background: #10263c80;
+}
+.appointment-confirm-dialog {
+  width: min(420px, 100%); padding: 24px; border-radius: 13px;
+  background: #fff; box-shadow: 0 18px 60px #10263c35;
+}
+.appointment-confirm-dialog h3 { margin: 0; color: #183b5b; font-size: 18px; }
+.appointment-confirm-dialog p { margin: 12px 0 22px; color: #607386; font-size: 14px; line-height: 1.55; }
+.appointment-confirm-dialog p strong { color: #29445d; }
+.appointment-confirm-dialog>div { display: flex; justify-content: flex-end; gap: 10px; }
+@keyframes appointment-toast-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
