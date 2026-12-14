@@ -62,6 +62,7 @@ function AppointmentManagement() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [formError, setFormError] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -94,11 +95,13 @@ function AppointmentManagement() {
   }), [appointments, search, dateFilter, statusFilter]);
 
   const openCreate = () => {
+    setFormError("");
     setEditing(null);
     setForm({ ...emptyForm, appointmentDate: new Date().toISOString().slice(0, 10) });
     setShowForm(true);
   };
   const openEdit = (a) => {
+    setFormError("");
     setEditing(a);
     setForm({
       patientId: a.patientId, doctorId: a.doctorId, appointmentDate: a.appointmentDate,
@@ -111,7 +114,7 @@ function AppointmentManagement() {
   const submit = async (e) => {
     e.preventDefault();
     setSaving(true);
-    setError("");
+    setFormError("");
     try {
       const path = `${base}/appointments${editing ? `/${editing.appointmentId}` : ""}`;
       await request(path, {
@@ -121,7 +124,7 @@ function AppointmentManagement() {
       setShowForm(false);
       await load();
     } catch (err) {
-      setError(err.message || "Unable to save appointment");
+      setFormError(err.message || "Unable to save appointment. Please check the details and try again.");
     } finally {
       setSaving(false);
     }
@@ -189,6 +192,7 @@ function AppointmentManagement() {
           <div className="appointment-modal-head"><div><p className="appointment-eyebrow">VISIT SCHEDULING</p><h2 id="appointment-form-title">{editing ? "Reschedule Appointment" : "Book Appointment"}</h2></div>
             <button className="appointment-close" onClick={() => setShowForm(false)} aria-label="Close"><X size={18}/></button></div>
           <form onSubmit={submit}>
+            {formError && <div className="appointment-form-error" role="alert" aria-live="assertive">{formError}</div>}
             <label>Patient *
               <select name="patientId" required value={form.patientId} onChange={updateField}><option value="">Select patient</option>
                 {patients.map(p => <option key={p.patientId} value={p.patientId}>{p.fullName} ({p.patientId})</option>)}</select>
@@ -199,8 +203,8 @@ function AppointmentManagement() {
             </label>
             <div className="appointment-form-row">
               <label>Date *<input name="appointmentDate" type="date" min={new Date().toISOString().slice(0,10)} required value={form.appointmentDate} onChange={updateField}/></label>
-              <label>Start time *<input name="startTime" type="time" required value={form.startTime} onChange={updateField}/></label>
-              <label>End time *<input name="endTime" type="time" required value={form.endTime} onChange={updateField}/></label>
+              <Time12HourInput label="Start time" name="startTime" value={form.startTime} onChange={updateField}/>
+              <Time12HourInput label="End time" name="endTime" value={form.endTime} onChange={updateField}/>
             </div>
             <label>Reason / Notes<textarea name="reason" rows="3" maxLength="500" value={form.reason} onChange={updateField} placeholder="Reason for visit (optional)"/></label>
             <div className="appointment-modal-actions"><button type="button" className="appointment-cancel" onClick={() => setShowForm(false)}>Close</button>
