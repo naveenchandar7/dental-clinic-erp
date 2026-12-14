@@ -11,6 +11,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -101,8 +103,13 @@ public class AppointmentService {
         if (!r.startTime().isBefore(r.endTime())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "End time must be after start time");
         }
-        if (r.appointmentDate().isEqual(LocalDate.now()) && !r.startTime().isAfter(java.time.LocalTime.now())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Appointment start time must be in the future");
+        ZonedDateTime clinicNow = ZonedDateTime.now(ZoneId.of("Asia/Kolkata"));
+        LocalDate clinicDate = clinicNow.toLocalDate();
+        java.time.LocalTime clinicTime = clinicNow.toLocalTime();
+        if (r.appointmentDate().isBefore(clinicDate)
+                || (r.appointmentDate().isEqual(clinicDate) && !r.startTime().isAfter(clinicTime))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Please select a future appointment date and start time (India time)");
         }
     }
 
