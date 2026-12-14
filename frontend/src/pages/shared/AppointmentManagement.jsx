@@ -15,8 +15,34 @@ async function request(path, options = {}) {
     headers: { "Content-Type": "application/json", ...(options.headers || {}) }
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.message || data.error || `Request failed (${response.status})`);
+  if (!response.ok) throw new Error(data.detail || data.message || data.error || (response.status === 403 ? "You do not have permission to perform this action." : `Request failed (${response.status})`));
   return data;
+}
+
+function Time12HourInput({ label, name, value, onChange }) {
+  const [rawHour = "09", rawMinute = "00"] = (value || "09:00").split(":");
+  const hour24 = Number(rawHour);
+  const period = hour24 >= 12 ? "PM" : "AM";
+  const hour12 = String(hour24 % 12 || 12).padStart(2, "0");
+  const update = (h, m, ap) => {
+    let h24 = Number(h) % 12;
+    if (ap === "PM") h24 += 12;
+    onChange({ target: { name, value: `${String(h24).padStart(2, "0")}:${m}` } });
+  };
+  return <label>{label} *
+    <div className="appointment-time12">
+      <select aria-label={`${label} hour`} value={hour12} onChange={e => update(e.target.value, rawMinute, period)}>
+        {Array.from({length:12}, (_,i) => String(i+1).padStart(2,"0")).map(h => <option key={h}>{h}</option>)}
+      </select>
+      <span>:</span>
+      <select aria-label={`${label} minute`} value={rawMinute} onChange={e => update(hour12, e.target.value, period)}>
+        {Array.from({length:60}, (_,i) => String(i).padStart(2,"0")).map(m => <option key={m}>{m}</option>)}
+      </select>
+      <select aria-label={`${label} AM or PM`} value={period} onChange={e => update(hour12, rawMinute, e.target.value)}>
+        <option>AM</option><option>PM</option>
+      </select>
+    </div>
+  </label>;
 }
 
 function AppointmentManagement() {
