@@ -14,6 +14,12 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
     boolean existsByDoctor_DoctorIdAndAppointmentDateAndStatusNotAndStartTimeLessThanAndEndTimeGreaterThan(
             String doctorId, LocalDate date, AppointmentStatus excludedStatus, LocalTime requestedEnd, LocalTime requestedStart);
 
+    boolean existsByDoctor_DoctorIdAndAppointmentDateAndStatusNotAndAppointmentIdNotAndStartTimeLessThanAndEndTimeGreaterThan(
+            String doctorId, LocalDate date, AppointmentStatus excludedStatus, String appointmentId, LocalTime requestedEnd, LocalTime requestedStart);
+
+    boolean existsByPatient_PatientIdAndAppointmentDateAndStatusNotAndAppointmentIdNotAndStartTimeLessThanAndEndTimeGreaterThan(
+            String patientId, LocalDate date, AppointmentStatus excludedStatus, String appointmentId, LocalTime requestedEnd, LocalTime requestedStart);
+
     boolean existsByPatient_PatientIdAndAppointmentDateAndStatusNotAndStartTimeLessThanAndEndTimeGreaterThan(
             String patientId, LocalDate date, AppointmentStatus excludedStatus, LocalTime requestedEnd, LocalTime requestedStart);
 }
