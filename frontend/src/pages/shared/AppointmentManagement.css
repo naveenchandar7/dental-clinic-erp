@@ -20,3 +20,18 @@
   font: inherit;
 }
 .appointment-time12 select:last-child { flex: 0.85; }
+
+
+.appointment-form-error {
+  display: block;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid #f2b8b5;
+  border-left: 4px solid #c83d37;
+  border-radius: 8px;
+  background: #fff1f0;
+  color: #9f2924;
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 600;
+}
