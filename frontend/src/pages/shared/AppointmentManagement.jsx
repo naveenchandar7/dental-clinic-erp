@@ -15,8 +15,33 @@ async function request(path, options = {}) {
     headers: { "Content-Type": "application/json", ...(options.headers || {}) }
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.detail || data.message || data.error || (response.status === 403 ? "You do not have permission to perform this action." : `Request failed (${response.status})`));
+  if (!response.ok) {
+    const serverMessage = data.detail || data.message || data.error || data.title;
+    const fallback = {
+      400: "Please check the entered appointment details.",
+      401: "Your session has expired. Please sign in again.",
+      403: "Your account does not have permission for this action. Contact an administrator if you think this is incorrect.",
+      404: "The requested appointment or related record could not be found.",
+      409: "This appointment conflicts with an existing booking or its current status does not allow this change.",
+      500: "A server error occurred. Please try again later."
+    };
+    throw new Error(serverMessage || fallback[response.status] || `Unable to complete the request (error ${response.status}).`);
+  }
   return data;
+}
+
+function formatTime12Hour(value) {
+  if (!value) return "—";
+  const [hour, minute] = value.split(":").map(Number);
+  if (!Number.isFinite(hour) || !Number.isFinite(minute)) return value;
+  const suffix = hour >= 12 ? "PM" : "AM";
+  return `${hour % 12 || 12}:${String(minute).padStart(2, "0")} ${suffix}`;
+}
+
+function localDateString() {
+  const now = new Date();
+  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0, 10);
 }
 
 function Time12HourInput({ label, name, value, onChange }) {
@@ -102,7 +127,7 @@ function AppointmentManagement() {
   const openCreate = () => {
     setFormError("");
     setEditing(null);
-    setForm({ ...emptyForm, appointmentDate: new Date().toISOString().slice(0, 10) });
+    setForm({ ...emptyForm, appointmentDate: localDateString() });
     setShowForm(true);
   };
   const openEdit = (a) => {
@@ -114,7 +139,7 @@ function AppointmentManagement() {
     });
     setShowForm(true);
   };
-  const updateField = (e) => setForm((old) => ({ ...old, [e.target.name]: e.target.value }));
+  const updateField = (e) => { setFormError(""); setForm((old) => ({ ...old, [e.target.name]: e.target.value })); };
 
   const submit = async (e) => {
     e.preventDefault();
@@ -196,7 +221,7 @@ function AppointmentManagement() {
             <tbody>{filtered.map(a => <tr key={a.appointmentId}>
               <td><strong>{a.appointmentId}</strong><small>{a.reason || "General consultation"}</small></td>
               <td>{a.patientName}<small>{a.patientId}</small></td><td>{a.doctorName}<small>{a.doctorId}</small></td>
-              <td>{a.appointmentDate}<small>{a.startTime} – {a.endTime}</small></td>
+              <td>{a.appointmentDate}<small>{formatTime12Hour(a.startTime)} – {formatTime12Hour(a.endTime)}</small></td>
               <td><span className={`appointment-status status-${a.status.toLowerCase()}`}>{a.status.replace("_", " ")}</span></td>
               <td className="appointment-actions">
                 {!readOnly && a.status === "SCHEDULED" && <>
@@ -225,7 +250,7 @@ function AppointmentManagement() {
                 {doctors.map(d => <option key={d.doctorId} value={d.doctorId}>{d.fullName} · {d.specialization}</option>)}</select>
             </label>
             <div className="appointment-form-row">
-              <label>Date *<input name="appointmentDate" type="date" min={new Date().toISOString().slice(0,10)} required value={form.appointmentDate} onChange={updateField}/></label>
+              <label>Date *<input name="appointmentDate" type="date" min={localDateString()} required value={form.appointmentDate} onChange={updateField}/></label>
               <Time12HourInput label="Start time" name="startTime" value={form.startTime} onChange={updateField}/>
               <Time12HourInput label="End time" name="endTime" value={form.endTime} onChange={updateField}/>
             </div>
