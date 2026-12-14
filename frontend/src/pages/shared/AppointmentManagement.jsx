@@ -63,6 +63,8 @@ function AppointmentManagement() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [formError, setFormError] = useState("");
+  const [toast, setToast] = useState(null);
+  const [confirmAction, setConfirmAction] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -94,6 +96,8 @@ function AppointmentManagement() {
       && (statusFilter === "ALL" || a.status === statusFilter);
   }), [appointments, search, dateFilter, statusFilter]);
 
+  const showToast = (type, message) => setToast({ type, message });
+
   const openCreate = () => {
     setFormError("");
     setEditing(null);
@@ -115,6 +119,16 @@ function AppointmentManagement() {
     e.preventDefault();
     setSaving(true);
     setFormError("");
+    if (!form.patientId || !form.doctorId || !form.appointmentDate || !form.startTime || !form.endTime) {
+      setFormError("Please fill in all required fields: patient, doctor, date, start time and end time.");
+      setSaving(false);
+      return;
+    }
+    if (form.endTime <= form.startTime) {
+      setFormError("End time must be later than start time.");
+      setSaving(false);
+      return;
+    }
     try {
       const path = `${base}/appointments${editing ? `/${editing.appointmentId}` : ""}`;
       await request(path, {
@@ -122,6 +136,7 @@ function AppointmentManagement() {
         body: JSON.stringify(form)
       });
       setShowForm(false);
+      showToast("success", editing ? "Appointment rescheduled successfully." : "Appointment booked successfully.");
       await load();
     } catch (err) {
       setFormError(err.message || "Unable to save appointment. Please check the details and try again.");
@@ -131,15 +146,22 @@ function AppointmentManagement() {
   };
 
   const changeStatus = async (appointment, status) => {
-    if (!window.confirm(`Change ${appointment.appointmentId} to ${status.replace("_", " ")}?`)) return;
+    setConfirmAction({ appointment, status });
+  };
+
+  const confirmStatusChange = async () => {
+    if (!confirmAction) return;
+    const { appointment, status } = confirmAction;
+    setConfirmAction(null);
     setError("");
     try {
       await request(`${base}/appointments/${appointment.appointmentId}/status`, {
         method: "PATCH", body: JSON.stringify({ status })
       });
+      showToast("success", `Appointment ${appointment.appointmentId} updated to ${status.replace("_", " ")}.`);
       await load();
     } catch (err) {
-      setError(err.message || "Unable to update appointment");
+      showToast("error", err.message || "Unable to update appointment.");
     }
   };
 
@@ -191,7 +213,7 @@ function AppointmentManagement() {
         <section className="appointment-modal" role="dialog" aria-modal="true" aria-labelledby="appointment-form-title">
           <div className="appointment-modal-head"><div><p className="appointment-eyebrow">VISIT SCHEDULING</p><h2 id="appointment-form-title">{editing ? "Reschedule Appointment" : "Book Appointment"}</h2></div>
             <button className="appointment-close" onClick={() => setShowForm(false)} aria-label="Close"><X size={18}/></button></div>
-          <form onSubmit={submit}>
+          <form noValidate onSubmit={submit}>
             {formError && <div className="appointment-form-error" role="alert" aria-live="assertive">{formError}</div>}
             <label>Patient *
               <select name="patientId" required value={form.patientId} onChange={updateField}><option value="">Select patient</option>
@@ -210,6 +232,21 @@ function AppointmentManagement() {
             <div className="appointment-modal-actions"><button type="button" className="appointment-cancel" onClick={() => setShowForm(false)}>Close</button>
               <button type="submit" className="appointment-primary" disabled={saving}>{saving ? "Saving..." : editing ? "Save Changes" : "Book Appointment"}</button></div>
           </form>
+        </section>
+      </div>}
+
+      {toast && <div className={`appointment-toast toast-${toast.type}`} role="alert" aria-live="assertive">
+        <span>{toast.type === "success" ? "Success" : "Unable to complete action"}</span>
+        <p>{toast.message}</p>
+        <button onClick={() => setToast(null)} aria-label="Dismiss notification"><X size={16}/></button>
+      </div>}
+
+      {confirmAction && <div className="appointment-confirm-backdrop" role="presentation">
+        <section className="appointment-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="appointment-confirm-title">
+          <h3 id="appointment-confirm-title">Confirm appointment update</h3>
+          <p>Change <strong>{confirmAction.appointment.appointmentId}</strong> to <strong>{confirmAction.status.replace("_", " ")}</strong>?</p>
+          <div><button className="appointment-cancel" onClick={() => setConfirmAction(null)}>Keep appointment</button>
+            <button className="appointment-primary" onClick={confirmStatusChange}>Confirm</button></div>
         </section>
       </div>}
     </section>
