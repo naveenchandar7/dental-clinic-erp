@@ -36,10 +36,14 @@ public class PatientService {
         if (patientRepository.existsByPhone(phone)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A patient with this phone number already exists");
         }
+        String email = cleanNullable(request.email());
+        if (email != null && patientRepository.existsByEmailIgnoreCase(email)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This email address is already registered to another patient");
+        }
         long nextNumber = patientRepository.count() + 1;
         String patientId = "PAT" + String.format("%04d", nextNumber);
         Patient patient = new Patient(patientId, clean(request.fullName()), request.dateOfBirth(),
-                request.gender(), phone, cleanNullable(request.email()), cleanNullable(request.address()),
+                request.gender(), phone, email, cleanNullable(request.address()),
                 cleanNullable(request.bloodGroup()), cleanNullable(request.allergies()),
                 cleanNullable(request.medicalConditions()));
         return PatientResponse.from(patientRepository.save(patient));
@@ -52,8 +56,12 @@ public class PatientService {
         if (patientRepository.existsByPhoneAndPatientIdNot(phone, patientId)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Another patient already uses this phone number");
         }
+        String email = cleanNullable(request.email());
+        if (email != null && patientRepository.existsByEmailIgnoreCaseAndPatientIdNot(email, patientId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This email address is already registered to another patient");
+        }
         patient.updateDetails(clean(request.fullName()), request.dateOfBirth(), request.gender(),
-                phone, cleanNullable(request.email()), cleanNullable(request.address()),
+                phone, email, cleanNullable(request.address()),
                 cleanNullable(request.bloodGroup()), cleanNullable(request.allergies()),
                 cleanNullable(request.medicalConditions()));
         return PatientResponse.from(patientRepository.save(patient));
@@ -66,8 +74,12 @@ public class PatientService {
         if (patientRepository.existsByPhoneAndPatientIdNot(phone, patientId)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Another patient already uses this phone number");
         }
+        String email = cleanNullable(request.email());
+        if (email != null && patientRepository.existsByEmailIgnoreCaseAndPatientIdNot(email, patientId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This email address is already registered to another patient");
+        }
         patient.updateDetails(clean(request.fullName()), request.dateOfBirth(), request.gender(),
-                phone, cleanNullable(request.email()), cleanNullable(request.address()),
+                phone, email, cleanNullable(request.address()),
                 cleanNullable(request.bloodGroup()), patient.getAllergies(), patient.getMedicalConditions());
         return PatientResponse.from(patientRepository.save(patient));
     }
