@@ -91,3 +91,17 @@
 .doctor-action-icon { display: inline-grid; place-items: center; width: 30px; height: 30px; border: 1px solid #e2eaf0; border-radius: 7px; color: #61788c; background: #fff; cursor: pointer; }
 .doctor-action-icon:hover { border-color: #9bc7d5; color: #087b9d; background: #f2f9fb; }
 .doctor-action-icon:disabled { cursor: not-allowed; opacity: .5; }
+
+
+.doctor-form-api-error {
+  margin: 12px 26px 0;
+  padding: 11px 13px;
+  border: 1px solid #f0c5c2;
+  border-left: 4px solid #c83d37;
+  border-radius: 7px;
+  background: #fff4f3;
+  color: #96332e;
+  font-size: 13px;
+  line-height: 1.45;
+}
+@media (max-width:760px) { .doctor-form-api-error { margin-left:17px; margin-right:17px; } }
