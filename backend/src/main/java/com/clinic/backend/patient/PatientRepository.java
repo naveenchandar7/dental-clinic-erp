@@ -8,5 +8,7 @@ public interface PatientRepository extends JpaRepository<Patient, Long> {
     List<Patient> findAllByOrderByIdDesc();
     Optional<Patient> findByPatientId(String patientId);
     boolean existsByPhone(String phone);
+    boolean existsByEmailIgnoreCase(String email);
+    boolean existsByEmailIgnoreCaseAndPatientIdNot(String email, String patientId);
     boolean existsByPhoneAndPatientIdNot(String phone, String patientId);
 }
