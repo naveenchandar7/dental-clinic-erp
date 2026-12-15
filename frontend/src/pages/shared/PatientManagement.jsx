@@ -237,7 +237,7 @@ function PatientManagement() {
                 <label className="patient-full-field">Existing Medical Conditions<textarea name="medicalConditions" rows="2" maxLength="1500" value={form.medicalConditions} onChange={updateField} placeholder="Mention existing conditions, or write None / Not known" /></label>
               </div>
               <p className="patient-note">Record only information provided or confirmed by the patient. The doctor can review these details during consultation.</p>
-            </div>
+            </div>}
             <div className="patient-modal-actions"><button className="patient-cancel" type="button" onClick={closeForm}>Cancel</button><button className="patient-primary-button" type="submit" disabled={saving}>{saving ? "Saving..." : editing ? "Save Changes" : "Register Patient"}</button></div>
           </form>
         </section>
