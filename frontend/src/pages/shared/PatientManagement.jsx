@@ -105,10 +105,10 @@ function PatientManagement() {
     if (!form.dateOfBirth) validation.dateOfBirth = "Select the patient's date of birth.";
     else if (form.dateOfBirth >= new Date().toISOString().slice(0, 10)) validation.dateOfBirth = "Date of birth must be before today.";
     if (!form.gender) validation.gender = "Select the patient's gender.";
-    const digits = form.phone.replace(/\\D/g, "");
+    const digits = form.phone.replace(/\D/g, "");
     if (!form.phone.trim()) validation.phone = "Enter a contact phone number.";
     else if (digits.length < 10 || digits.length > 15) validation.phone = "Phone number must contain 10 to 15 digits.";
-    if (form.email.trim() && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(form.email.trim())) validation.email = "Enter a valid email address, for example patient@example.com.";
+    if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) validation.email = "Enter a valid email address, for example patient@example.com.";
     if (Object.values(validation).some(Boolean)) {
       setFormErrors(validation);
       setSaving(false);
