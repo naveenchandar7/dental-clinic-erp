@@ -54,3 +54,23 @@
 .patient-details dt { margin-bottom:5px; color:#8795a5; font-size:11px; }
 .patient-details dd { margin:0; color:#29445d; font-size:13px; font-weight:600; overflow-wrap:anywhere; }
 @media(max-width:760px) { .patient-management{padding:22px 16px 30px}.patient-heading,.patient-toolbar{align-items:stretch;flex-direction:column}.patient-search{width:auto}.patient-form-grid,.patient-details dl{grid-template-columns:1fr}.patient-modal-heading,.patient-modal form,.patient-details{padding-left:17px;padding-right:17px}.patient-modal-actions{padding-left:17px;padding-right:17px} }
+
+
+/* Inline validation stays inside the active patient dialog. */
+.patient-form-error {
+  margin: 14px 26px 0;
+  padding: 11px 13px;
+  border: 1px solid #f0c5c2;
+  border-left: 4px solid #c83d37;
+  border-radius: 7px;
+  background: #fff4f3;
+  color: #96332e;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.patient-field-error { color: #b83232; font-size: 11px; font-weight: 600; line-height: 1.35; }
+.patient-form-grid input[aria-invalid="true"], .patient-form-grid select[aria-invalid="true"] {
+  border-color: #c83d37;
+  background: #fffafa;
+}
+@media(max-width:760px) { .patient-form-error { margin-left:17px; margin-right:17px; } }
