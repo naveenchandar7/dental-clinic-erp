@@ -30,7 +30,16 @@ function saveAuth(data) {
 async function parseResponse(response) {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(data.error || `Request failed (${response.status})`);
+    const message = data.detail || data.message || data.error || data.title;
+    const fallback = {
+      400: "The submitted information is invalid. Please review the form.",
+      401: "Invalid username or password. Check your credentials and try again.",
+      403: "Your account is not allowed to perform this action. Contact the clinic administrator.",
+      404: "The requested account or record could not be found.",
+      409: "This information conflicts with an existing record.",
+      500: "The server encountered an error. Please try again later."
+    };
+    throw new Error(message || fallback[response.status] || `Request failed (error ${response.status}).`);
   }
   return data;
 }

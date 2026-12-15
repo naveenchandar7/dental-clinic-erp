@@ -159,13 +159,22 @@ function DoctorManagement() {
         body: JSON.stringify(editingDoctor ? payload : { ...payload, email: form.email.trim(), temporaryPassword: form.temporaryPassword })
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.detail || data.message || data.error || "Unable to save doctor.");
+      if (!response.ok) {
+        const message = data.detail || data.message || data.error || "";
+        const lower = message.toLowerCase();
+        if (response.status === 409 && lower.includes("email")) setErrors((current) => ({ ...current, email: "This email address is already linked to an existing user or doctor account." }));
+        else if (response.status === 409 && lower.includes("registration")) setErrors((current) => ({ ...current, registrationNumber: "This medical registration number is already registered. Check the number and try again." }));
+        else if (response.status === 400 || response.status === 422) setApiError(message || "Some doctor details are invalid. Review the highlighted fields.");
+        else if (response.status === 403) setApiError("Your account does not have permission to manage doctor profiles.");
+        else setApiError(message || "Doctor profile could not be saved. Please try again.");
+        return;
+      }
       setDoctors((current) => editingDoctor
         ? current.map((doctor) => doctor.doctorId === data.doctorId ? { ...doctor, ...data } : doctor)
         : [...current, { ...data, photo: "" }]);
       resetForm();
     } catch (error) {
-      setApiError(error.message || "Unable to save doctor.");
+      setApiError(error.message || "A network error prevented saving the doctor profile. Check your connection and try again.");
     } finally { setSubmitting(false); }
   };
 
@@ -204,6 +213,7 @@ function DoctorManagement() {
     setEditingDoctor(null);
     setForm(getInitialForm());
     setErrors({});
+    setApiError("");
     setShowForm(true);
   };
 
@@ -224,7 +234,7 @@ function DoctorManagement() {
         </button>
       </div>
 
-      {apiError && <p className="doctor-field-error" role="alert">{apiError}</p>}
+      {apiError && !showForm && <p className="doctor-field-error" role="alert">{apiError}</p>}
       {loading && <p className="doctor-form-note">Loading doctor records...</p>}
       <div className="doctor-stat-grid">
         <article className="doctor-stat-card">
@@ -301,6 +311,7 @@ function DoctorManagement() {
               <button type="button" className="doctor-close-button" onClick={resetForm} aria-label="Close"><X size={18} /></button>
             </div>
             <form noValidate onSubmit={handleSubmit}>
+              {apiError && <p className="doctor-form-api-error" role="alert" aria-live="assertive">{apiError}</p>}
               <div className="doctor-form-section">
                 <h3><UserRound size={16} /> Personal Information</h3>
                 <div className="doctor-form-grid">
