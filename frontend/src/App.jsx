@@ -10,6 +10,7 @@ import ModulePage from "./pages/ModulePage.jsx";
 import DoctorManagement from "./pages/admin/DoctorManagement.jsx";
 import PatientManagement from "./pages/shared/PatientManagement.jsx";
 import AppointmentManagement from "./pages/shared/AppointmentManagement.jsx";
+import TreatmentManagement from "./pages/shared/TreatmentManagement.jsx";
 
 function App() {
   return (
@@ -21,7 +22,7 @@ function App() {
           <Route path="doctors" element={<DoctorManagement />} />
           <Route path="patients" element={<PatientManagement />} />
           {["appointments","treatments","billing","payments","outstanding","reports","users","audit-logs","settings"].map((path) => (
-            <Route key={path} path={path} element={path === "appointments" ? <AppointmentManagement /> : <ModulePage title={path.split("-").map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ")} />} />
+            <Route key={path} path={path} element={path === "appointments" ? <AppointmentManagement /> : path === "treatments" ? <TreatmentManagement /> : <ModulePage title={path.split("-").map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ")} />} />
           ))}
         </Route>
       </Route>
@@ -30,7 +31,7 @@ function App() {
           <Route index element={<DashboardHome />} />
           <Route path="patients" element={<PatientManagement />} />
           {["appointments","billing","payments"].map((path) => (
-            <Route key={path} path={path} element={path === "appointments" ? <AppointmentManagement /> : <ModulePage title={path.replaceAll("-", " ").replace(/\\b\\w/g, (letter) => letter.toUpperCase())} />} />
+            <Route key={path} path={path} element={path === "appointments" ? <AppointmentManagement /> : path === "treatments" ? <TreatmentManagement /> : <ModulePage title={path.replaceAll("-", " ").replace(/\\b\\w/g, (letter) => letter.toUpperCase())} />} />
           ))}
         </Route>
       </Route>
