@@ -137,6 +137,8 @@ function PatientManagement() {
         const lower = detail.toLowerCase();
         if (response.status === 409 && lower.includes("phone")) {
           setFormErrors({ phone: editing ? "This phone number is already registered to another patient." : "A patient with this phone number is already registered." });
+        } else if (response.status === 409 && lower.includes("email")) {
+          setFormErrors({ email: "This email address is already registered to another patient. Use a different email address." });
         } else if (response.status === 400 || response.status === 422) {
           setFormErrors({ form: detail || "Some details are invalid. Please review the highlighted fields." });
         } else if (response.status === 403) {
