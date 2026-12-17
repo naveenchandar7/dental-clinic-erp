@@ -50,3 +50,10 @@
   .login-subtitle { margin-bottom: 28px; }
   .security-note { line-height: 1.6; }
 }
+
+.setup-success {
+  margin-top: 20px;
+  color: #15803d;
+  text-align: center;
+  font-size: 14px;
+}
