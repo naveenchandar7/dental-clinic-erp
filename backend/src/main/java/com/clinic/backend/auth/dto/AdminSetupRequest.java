@@ -13,7 +13,7 @@ public record AdminSetupRequest(
         String username,
 
         @NotBlank(message = "Password is required")
-        @Size(min = 12, message = "Password must contain at least 12 characters")
+        @Size(min = 7, message = "Password must contain at least 7 characters")
         String password,
 
         @NotBlank(message = "Confirm password is required")
