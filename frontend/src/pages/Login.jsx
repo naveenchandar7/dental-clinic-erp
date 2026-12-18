@@ -141,11 +141,11 @@ function Login() {
                 <label htmlFor="setup-full-name">Full Name</label>
                 <input id="setup-full-name" type="text" required maxLength="120" placeholder="Enter administrator full name" value={fullName} onChange={(event) => setFullName(event.target.value)} autoComplete="name" />
 
-                <label htmlFor="setup-username">Username</label>
-                <input id="setup-username" type="text" required maxLength="254" placeholder="Choose an admin username" value={setupUsername} onChange={(event) => setSetupUsername(event.target.value)} autoComplete="username" />
+                <label htmlFor="setup-username">Username or Email</label>
+                <input id="setup-username" type="text" required maxLength="254" placeholder="Choose a username or enter an email" value={setupUsername} onChange={(event) => setSetupUsername(event.target.value)} autoComplete="username" />
 
                 <label htmlFor="setup-password">Password</label>
-                <input id="setup-password" type="password" required minLength="12" placeholder="At least 12 characters" value={setupPassword} onChange={(event) => setSetupPassword(event.target.value)} autoComplete="new-password" />
+                <input id="setup-password" type="password" required minLength="7" placeholder="At least 7 characters" value={setupPassword} onChange={(event) => setSetupPassword(event.target.value)} autoComplete="new-password" />
 
                 <label htmlFor="confirm-password">Confirm Password</label>
                 <input id="confirm-password" type="password" required placeholder="Re-enter password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} autoComplete="new-password" />
