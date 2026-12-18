@@ -85,3 +85,5 @@
   .appointment-time12 { max-width: 320px; }
   .appointment-time12 select { min-width: 72px; }
 }
+
+.appointment-field-error{display:block;margin-top:5px;color:#b42318;font-size:12px;font-weight:600;line-height:1.4}.appointment-modal input[aria-invalid="true"],.appointment-modal select[aria-invalid="true"],.appointment-modal textarea[aria-invalid="true"]{border-color:#d92d20}
