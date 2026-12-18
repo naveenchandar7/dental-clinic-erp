@@ -25,7 +25,7 @@ async function request(path, options = {}) {
       409: "This appointment conflicts with an existing booking or its current status does not allow this change.",
       500: "A server error occurred. Please try again later."
     };
-    throw new Error(serverMessage || fallback[response.status] || `Unable to complete the request (error ${response.status}).`);
+    const error = new Error(serverMessage || fallback[response.status] || "Unable to complete the request."); error.fieldErrors = data.fieldErrors || {}; throw error;
   }
   return data;
 }
@@ -87,7 +87,7 @@ function AppointmentManagement() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [formError, setFormError] = useState("");
+  const [formError, setFormError] = useState(""); const [fieldErrors, setFieldErrors] = useState({});
   const [toast, setToast] = useState(null);
   const [confirmAction, setConfirmAction] = useState(null);
 
@@ -139,22 +139,13 @@ function AppointmentManagement() {
     });
     setShowForm(true);
   };
-  const updateField = (e) => { setFormError(""); setForm((old) => ({ ...old, [e.target.name]: e.target.value })); };
+  const updateField = (e) => { const { name, value } = e.target; setFormError(""); setFieldErrors(old => ({ ...old, [name]: "" })); setForm(old => ({ ...old, [name]: value })); };
 
   const submit = async (e) => {
     e.preventDefault();
     setSaving(true);
     setFormError("");
-    if (!form.patientId || !form.doctorId || !form.appointmentDate || !form.startTime || !form.endTime) {
-      setFormError("Please fill in all required fields: patient, doctor, date, start time and end time.");
-      setSaving(false);
-      return;
-    }
-    if (form.endTime <= form.startTime) {
-      setFormError("End time must be later than start time.");
-      setSaving(false);
-      return;
-    }
+    const validation = {}; if (!form.patientId) validation.patientId = "Please select a patient."; if (!form.doctorId) validation.doctorId = "Please select a doctor."; if (!form.appointmentDate) validation.appointmentDate = "Please select an appointment date."; if (!form.startTime) validation.startTime = "Please select a start time."; if (!form.endTime) validation.endTime = "Please select an end time."; if (form.startTime && form.endTime && form.endTime <= form.startTime) validation.endTime = "End time must be later than start time."; if (Object.keys(validation).length) { setFieldErrors(validation); setSaving(false); return; } setFieldErrors({});
     try {
       const path = `${base}/appointments${editing ? `/${editing.appointmentId}` : ""}`;
       await request(path, {
@@ -165,7 +156,7 @@ function AppointmentManagement() {
       showToast("success", editing ? "Appointment rescheduled successfully." : "Appointment booked successfully.");
       await load();
     } catch (err) {
-      setFormError(err.message || "Unable to save appointment. Please check the details and try again.");
+      if (err.fieldErrors && Object.keys(err.fieldErrors).length) { setFieldErrors(err.fieldErrors); setFormError(""); } else setFormError(err.message || "Unable to save appointment. Please check the details and try again.");
     } finally {
       setSaving(false);
     }
@@ -242,19 +233,19 @@ function AppointmentManagement() {
           <form noValidate onSubmit={submit}>
             {formError && <div className="appointment-form-error" role="alert" aria-live="assertive">{formError}</div>}
             <label>Patient *
-              <select name="patientId" required value={form.patientId} onChange={updateField}><option value="">Select patient</option>
+              <select name="patientId" required value={form.patientId} onChange={updateField} aria-invalid={!!fieldErrors.patientId}><option value="">Select patient</option>
                 {patients.map(p => <option key={p.patientId} value={p.patientId}>{p.fullName} ({p.patientId})</option>)}</select>
             </label>
             <label>Doctor *
-              <select name="doctorId" required value={form.doctorId} onChange={updateField}><option value="">Select doctor</option>
+              <select name="doctorId" required value={form.doctorId} onChange={updateField} aria-invalid={!!fieldErrors.doctorId}><option value="">Select doctor</option>
                 {doctors.map(d => <option key={d.doctorId} value={d.doctorId}>{d.fullName} · {d.specialization}</option>)}</select>
             </label>
             <div className="appointment-form-row">
-              <label>Date *<input name="appointmentDate" type="date" min={localDateString()} required value={form.appointmentDate} onChange={updateField}/></label>
+              <label>Date *<input name="appointmentDate" type="date" min={localDateString()} required value={form.appointmentDate} onChange={updateField} aria-invalid={!!fieldErrors.appointmentDate}/>{fieldErrors.appointmentDate && <small className="appointment-field-error">{fieldErrors.appointmentDate}</small>}</label>
               <Time12HourInput label="Start time" name="startTime" value={form.startTime} onChange={updateField}/>
               <Time12HourInput label="End time" name="endTime" value={form.endTime} onChange={updateField}/>
             </div>
-            <label>Reason / Notes<textarea name="reason" rows="3" maxLength="500" value={form.reason} onChange={updateField} placeholder="Reason for visit (optional)"/></label>
+            <label>Reason / Notes<textarea name="reason" rows="3" maxLength="500" value={form.reason} onChange={updateField} placeholder="Reason for visit (optional)" aria-invalid={!!fieldErrors.reason}/>{fieldErrors.reason && <small className="appointment-field-error">{fieldErrors.reason}</small>}</label>
             <div className="appointment-modal-actions"><button type="button" className="appointment-cancel" onClick={() => setShowForm(false)}>Close</button>
               <button type="submit" className="appointment-primary" disabled={saving}>{saving ? "Saving..." : editing ? "Save Changes" : "Book Appointment"}</button></div>
           </form>
