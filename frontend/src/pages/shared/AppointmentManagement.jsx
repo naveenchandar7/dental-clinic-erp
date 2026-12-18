@@ -235,10 +235,12 @@ function AppointmentManagement() {
             <label>Patient *
               <select name="patientId" required value={form.patientId} onChange={updateField} aria-invalid={!!fieldErrors.patientId}><option value="">Select patient</option>
                 {patients.map(p => <option key={p.patientId} value={p.patientId}>{p.fullName} ({p.patientId})</option>)}</select>
+              {fieldErrors.patientId && <small className="appointment-field-error">{fieldErrors.patientId}</small>}
             </label>
             <label>Doctor *
               <select name="doctorId" required value={form.doctorId} onChange={updateField} aria-invalid={!!fieldErrors.doctorId}><option value="">Select doctor</option>
                 {doctors.map(d => <option key={d.doctorId} value={d.doctorId}>{d.fullName} · {d.specialization}</option>)}</select>
+              {fieldErrors.doctorId && <small className="appointment-field-error">{fieldErrors.doctorId}</small>}
             </label>
             <div className="appointment-form-row">
               <label>Date *<input name="appointmentDate" type="date" min={localDateString()} required value={form.appointmentDate} onChange={updateField} aria-invalid={!!fieldErrors.appointmentDate}/>{fieldErrors.appointmentDate && <small className="appointment-field-error">{fieldErrors.appointmentDate}</small>}</label>
