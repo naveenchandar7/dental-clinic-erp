@@ -44,7 +44,7 @@ function localDateString() {
   return local.toISOString().slice(0, 10);
 }
 
-function Time12HourInput({ label, name, value, onChange }) {
+function Time12HourInput({ label, name, value, onChange, error }) {
   const [rawHour = "09", rawMinute = "00"] = (value || "09:00").split(":");
   const hour24 = Number(rawHour);
   const period = hour24 >= 12 ? "PM" : "AM";
@@ -67,6 +67,7 @@ function Time12HourInput({ label, name, value, onChange }) {
         <option>AM</option><option>PM</option>
       </select>
     </div>
+    {error && <small className="appointment-field-error">{error}</small>}
   </label>;
 }
 
@@ -244,8 +245,8 @@ function AppointmentManagement() {
             </label>
             <div className="appointment-form-row">
               <label>Date *<input name="appointmentDate" type="date" min={localDateString()} required value={form.appointmentDate} onChange={updateField} aria-invalid={!!fieldErrors.appointmentDate}/>{fieldErrors.appointmentDate && <small className="appointment-field-error">{fieldErrors.appointmentDate}</small>}</label>
-              <Time12HourInput label="Start time" name="startTime" value={form.startTime} onChange={updateField}/>
-              <Time12HourInput label="End time" name="endTime" value={form.endTime} onChange={updateField}/>
+              <Time12HourInput label="Start time" name="startTime" value={form.startTime} onChange={updateField} error={fieldErrors.startTime}/>
+              <Time12HourInput label="End time" name="endTime" value={form.endTime} onChange={updateField} error={fieldErrors.endTime}/>
             </div>
             <label>Reason / Notes<textarea name="reason" rows="3" maxLength="500" value={form.reason} onChange={updateField} placeholder="Reason for visit (optional)" aria-invalid={!!fieldErrors.reason}/>{fieldErrors.reason && <small className="appointment-field-error">{fieldErrors.reason}</small>}</label>
             <div className="appointment-modal-actions"><button type="button" className="appointment-cancel" onClick={() => setShowForm(false)}>Close</button>
