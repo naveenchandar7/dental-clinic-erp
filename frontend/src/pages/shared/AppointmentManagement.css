@@ -1,0 +1,89 @@
+.appointment-management{padding:28px 32px 40px;color:#29445d}.appointment-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:24px}.appointment-eyebrow{margin:0 0 8px;color:#087b9d;font-size:11px;font-weight:800;letter-spacing:1.5px}.appointment-heading h1{margin:0;color:#183b5b;font-size:28px}.appointment-subtitle{margin:8px 0 0;color:#8492a2;font-size:14px}.appointment-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 17px;border:0;border-radius:8px;color:#fff;background:#087f9e;font-weight:650;cursor:pointer}.appointment-primary:disabled{opacity:.6;cursor:wait}.appointment-error{padding:10px 13px;border-radius:8px;color:#a33333;background:#fff0f0;font-size:13px}.appointment-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin-bottom:22px}.appointment-summary>div{display:grid;grid-template-columns:35px 1fr;align-items:center;gap:3px 10px;padding:17px;border:1px solid #e8eef2;border-radius:11px;background:#fff}.appointment-summary svg{grid-row:span 2;color:#087b9d}.appointment-summary span{color:#78899a;font-size:12px}.appointment-summary strong{color:#183b5b;font-size:22px}.appointment-list-card{overflow:hidden;border:1px solid #e7edf2;border-radius:12px;background:#fff;box-shadow:0 3px 12px #1e375008}.appointment-toolbar{display:flex;align-items:center;gap:12px;padding:20px;border-bottom:1px solid #edf1f5}.appointment-toolbar h2{margin:0;color:#203a52;font-size:17px}.appointment-toolbar p{margin:5px 0 0;color:#8b98a5;font-size:12px}.appointment-search{display:flex;align-items:center;gap:8px;flex:1;max-width:300px;height:38px;padding:0 10px;border:1px solid #dfe7ee;border-radius:8px;color:#8494a3}.appointment-search input{width:100%;border:0;outline:0;color:#29445d}.appointment-toolbar>input,.appointment-toolbar>select{height:40px;padding:0 9px;border:1px solid #dfe7ee;border-radius:8px;color:#52677b;background:#fff}.appointment-table-wrap{overflow-x:auto}.appointment-table{width:100%;border-collapse:collapse;white-space:nowrap}.appointment-table th{padding:13px 15px;color:#82909c;background:#f8fafb;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.5px}.appointment-table td{padding:13px 15px;border-top:1px solid #edf1f5;color:#607386;font-size:12px}.appointment-table td strong{color:#29445d}.appointment-table td small{display:block;margin-top:4px;color:#8b98a5;font-size:11px}.appointment-status{display:inline-block;padding:5px 8px;border-radius:20px;font-size:10px;font-weight:700}.status-scheduled{color:#17678a;background:#e9f5fa}.status-completed{color:#24734c;background:#eaf7ef}.status-cancelled{color:#a13b3b;background:#fff0f0}.status-no_show{color:#85621b;background:#fff7e5}.appointment-actions{display:flex;gap:5px}.appointment-actions button{display:inline-flex;align-items:center;justify-content:center;min-height:29px;padding:0 7px;border:1px solid #e2eaf0;border-radius:6px;color:#087b9d;background:#fff;cursor:pointer;font-size:11px}.appointment-empty{padding:45px 15px;color:#8291a1;text-align:center;font-size:13px}.appointment-backdrop{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:#10263c80}.appointment-modal{width:min(650px,100%);max-height:90vh;overflow:auto;border-radius:14px;background:#fff;box-shadow:0 18px 60px #10263c35}.appointment-modal-head{display:flex;justify-content:space-between;padding:22px 25px;border-bottom:1px solid #edf1f5}.appointment-modal-head h2{margin:0;color:#183b5b;font-size:21px}.appointment-close{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:8px;color:#6c7e90;background:#f1f4f7;cursor:pointer}.appointment-modal form{display:grid;gap:15px;padding:22px 25px}.appointment-modal form label{display:grid;gap:7px;color:#52677b;font-size:12px;font-weight:650}.appointment-modal input,.appointment-modal select,.appointment-modal textarea{box-sizing:border-box;width:100%;min-height:40px;padding:9px 11px;border:1px solid #dfe7ee;border-radius:7px;color:#29445d;background:#fff;font:inherit;font-size:13px}.appointment-form-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.appointment-modal-actions{display:flex;justify-content:flex-end;gap:10px;padding-top:8px}.appointment-cancel{min-height:40px;padding:0 16px;border:1px solid #dfe7ee;border-radius:8px;color:#627589;background:#fff;cursor:pointer}@media(max-width:850px){.appointment-toolbar{align-items:stretch;flex-wrap:wrap}.appointment-search{max-width:none;flex-basis:100%}}@media(max-width:650px){.appointment-management{padding:22px 16px 30px}.appointment-heading{flex-direction:column}.appointment-summary{grid-template-columns:1fr}.appointment-form-row{grid-template-columns:1fr}.appointment-modal form,.appointment-modal-head{padding-left:17px;padding-right:17px}}
+
+
+/* 12-hour appointment time selector */
+.appointment-time12 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 7px;
+}
+.appointment-time12 select {
+  min-width: 0;
+  flex: 1;
+  height: 43px;
+  padding: 0 10px;
+  border: 1px solid #dce3e8;
+  border-radius: 8px;
+  background: #fff;
+  color: #20384a;
+  font: inherit;
+}
+.appointment-time12 select:last-child { flex: 0.85; }
+
+
+.appointment-form-error {
+  display: block;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid #f2b8b5;
+  border-left: 4px solid #c83d37;
+  border-radius: 8px;
+  background: #fff1f0;
+  color: #9f2924;
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 600;
+}
+
+
+/* App-owned notifications and confirmation dialog (no browser alert/confirm UI). */
+.appointment-toast {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  z-index: 3000;
+  width: min(390px, calc(100vw - 32px));
+  padding: 17px 48px 16px 18px;
+  border: 1px solid #d9e7ed;
+  border-left: 5px solid #087f9e;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 12px 38px #122d4430;
+  color: #29445d;
+  animation: appointment-toast-in .18s ease-out;
+}
+.appointment-toast.toast-error { border-left-color: #c83d37; }
+.appointment-toast span { display: block; font-size: 14px; font-weight: 750; }
+.appointment-toast p { margin: 6px 0 0; color: #52677b; font-size: 13px; line-height: 1.5; }
+.appointment-toast button {
+  position: absolute; top: 12px; right: 12px; display: grid; place-items: center;
+  width: 28px; height: 28px; border: 0; border-radius: 6px; background: #f1f4f7;
+  color: #607386; cursor: pointer;
+}
+.appointment-confirm-backdrop {
+  position: fixed; inset: 0; z-index: 2500; display: grid; place-items: center;
+  padding: 20px; background: #10263c80;
+}
+.appointment-confirm-dialog {
+  width: min(420px, 100%); padding: 24px; border-radius: 13px;
+  background: #fff; box-shadow: 0 18px 60px #10263c35;
+}
+.appointment-confirm-dialog h3 { margin: 0; color: #183b5b; font-size: 18px; }
+.appointment-confirm-dialog p { margin: 12px 0 22px; color: #607386; font-size: 14px; line-height: 1.55; }
+.appointment-confirm-dialog p strong { color: #29445d; }
+.appointment-confirm-dialog>div { display: flex; justify-content: flex-end; gap: 10px; }
+@keyframes appointment-toast-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+
+/* Keep the AM/PM controls readable in narrower browser windows. */
+@media (max-width: 1100px) {
+  .appointment-form-row { grid-template-columns: 1fr; }
+  .appointment-time12 { max-width: 320px; }
+  .appointment-time12 select { min-width: 72px; }
+}
+
+.appointment-field-error{display:block;margin-top:5px;color:#b42318;font-size:12px;font-weight:600;line-height:1.4}.appointment-modal input[aria-invalid="true"],.appointment-modal select[aria-invalid="true"],.appointment-modal textarea[aria-invalid="true"]{border-color:#d92d20}

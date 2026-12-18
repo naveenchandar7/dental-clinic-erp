@@ -6,6 +6,7 @@ import java.util.List;
 
 public interface DoctorRepository extends JpaRepository<Doctor, Long> {
     java.util.Optional<Doctor> findByDoctorId(String doctorId);
+    java.util.Optional<Doctor> findByEmailIgnoreCase(String email);
     boolean existsByEmailIgnoreCase(String email);
     boolean existsByRegistrationNumberIgnoreCase(String registrationNumber);
     List<Doctor> findAllByOrderByIdAsc();

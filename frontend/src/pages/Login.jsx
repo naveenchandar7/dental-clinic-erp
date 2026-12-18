@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Stethoscope } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
+import { createFirstAdmin, getAdminSetupStatus } from "../services/authService.js";
 import "./Login.css";
 
 const rolePaths = {
@@ -19,10 +20,66 @@ function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [setupRequired, setSetupRequired] = useState(false);
+  const [checkingSetup, setCheckingSetup] = useState(true);
+  const [fullName, setFullName] = useState("");
+  const [setupUsername, setSetupUsername] = useState("");
+  const [setupPassword, setSetupPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [setupMessage, setSetupMessage] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    getAdminSetupStatus()
+      .then((data) => {
+        if (active) setSetupRequired(Boolean(data.setupRequired));
+      })
+      .catch((err) => {
+        if (active) setError(err.message || "Unable to check administrator setup status.");
+      })
+      .finally(() => {
+        if (active) setCheckingSetup(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   if (auth?.token && rolePaths[auth.role]) {
     return <Navigate to={rolePaths[auth.role]} replace />;
   }
+
+  const handleSetupSubmit = async (event) => {
+    event.preventDefault();
+    setError("");
+    setSetupMessage("");
+
+    if (setupPassword !== confirmPassword) {
+      setError("Password and confirm password do not match.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const result = await createFirstAdmin({
+        fullName: fullName.trim(),
+        username: setupUsername.trim(),
+        password: setupPassword,
+        confirmPassword,
+      });
+      setSetupRequired(false);
+      setSetupMessage(result.message || "Administrator account created successfully. Please sign in.");
+      setUsername(setupUsername.trim());
+      setFullName("");
+      setSetupUsername("");
+      setSetupPassword("");
+      setConfirmPassword("");
+    } catch (err) {
+      setError(err.message || "Unable to create administrator account.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -71,6 +128,36 @@ function Login() {
             <div className="brand-icon"><Stethoscope size={22} strokeWidth={1.9} /></div>
             DentalCare ERP
           </div>
+          {checkingSetup ? (
+            <>
+              <h2>Checking setup...</h2>
+              <p className="login-subtitle">Checking whether an administrator account exists.</p>
+            </>
+          ) : setupRequired ? (
+            <>
+              <h2>First-time Setup</h2>
+              <p className="login-subtitle">Create the clinic's first administrator account.</p>
+              <form noValidate onSubmit={handleSetupSubmit}>
+                <label htmlFor="setup-full-name">Full Name</label>
+                <input id="setup-full-name" type="text" required maxLength="120" placeholder="Enter administrator full name" value={fullName} onChange={(event) => setFullName(event.target.value)} autoComplete="name" />
+
+                <label htmlFor="setup-username">Username or Email</label>
+                <input id="setup-username" type="text" required maxLength="254" placeholder="Choose a username or enter an email" value={setupUsername} onChange={(event) => setSetupUsername(event.target.value)} autoComplete="username" />
+
+                <label htmlFor="setup-password">Password</label>
+                <input id="setup-password" type="password" required minLength="7" placeholder="At least 7 characters" value={setupPassword} onChange={(event) => setSetupPassword(event.target.value)} autoComplete="new-password" />
+
+                <label htmlFor="confirm-password">Confirm Password</label>
+                <input id="confirm-password" type="password" required placeholder="Re-enter password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} autoComplete="new-password" />
+
+                {error && <p className="form-error" role="alert">{error}</p>}
+                <button type="submit" disabled={loading}>
+                  {loading ? "Creating Admin..." : <>Create Admin <ArrowRight size={17} /></>}
+                </button>
+              </form>
+            </>
+          ) : (
+            <>
           <h2>Welcome Back!</h2>
           <p className="login-subtitle">Please login to your account</p>
 
@@ -112,8 +199,11 @@ function Login() {
             </button>
           </form>
 
+          {setupMessage && <p className="setup-success" role="status">{setupMessage}</p>}
           <p className="forgot-note">Forgot password? Contact your administrator.</p>
           <p className="security-note"><LockKeyhole size={15} /> Your account is protected with secure authentication.</p>
+            </>
+          )}
           <div className="login-footer">© 2026 DentalCare ERP. All rights reserved.</div>
         </div>
       </div>

@@ -13,7 +13,6 @@ function PatientManagement() {
   const { auth } = useAuth();
   const role = auth?.role || "";
   const readOnly = role === "DOCTOR";
-  const receptionistEditing = role === "RECEPTIONIST" && Boolean(editing);
   const workspace = role === "ADMIN" ? "admin" : role === "RECEPTIONIST" ? "reception" : "doctor";
   const endpoint = `${API_URL}/api/${workspace}/patients`;
 
@@ -26,6 +25,8 @@ function PatientManagement() {
   const [selected, setSelected] = useState(null);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(emptyForm);
+
+  const receptionistEditing = role === "RECEPTIONIST" && Boolean(editing);
 
   const loadPatients = async () => {
     setLoading(true);
@@ -197,7 +198,7 @@ function PatientManagement() {
                 <label className="patient-full-field">Existing Medical Conditions<textarea name="medicalConditions" rows="2" maxLength="1500" value={form.medicalConditions} onChange={updateField} placeholder="Mention existing conditions, or write None / Not known" /></label>
               </div>
               <p className="patient-note">Record only information provided or confirmed by the patient. The doctor can review these details during consultation.</p>
-            </div>
+            </div>}
             <div className="patient-modal-actions"><button className="patient-cancel" type="button" onClick={closeForm}>Cancel</button><button className="patient-primary-button" type="submit" disabled={saving}>{saving ? "Saving..." : editing ? "Save Changes" : "Register Patient"}</button></div>
           </form>
         </section>
