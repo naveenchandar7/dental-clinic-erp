@@ -68,25 +68,32 @@ function DashboardHome() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    let cancelled = false;
-    authenticatedFetch(`${API_URL}${content.endpoint}`)
+    const controller = new AbortController();
+
+    setLoading(true);
+    setError("");
+
+    authenticatedFetch(`${API_URL}${content.endpoint}`, {
+      signal: controller.signal,
+    })
       .then(async (res) => {
         const json = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(json.detail || json.message || "Failed to load dashboard");
         return json;
       })
       .then((json) => {
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
         setData(json);
         setError("");
         setLoading(false);
       })
       .catch((err) => {
-        if (cancelled) return;
+        if (err.name === "AbortError" || controller.signal.aborted) return;
         setError(err.message);
         setLoading(false);
       });
-    return () => { cancelled = true; };
+
+    return () => controller.abort();
   }, [content.endpoint]);
 
   const PrimaryIcon = iconMap[content.primaryIcon];
