@@ -6,11 +6,18 @@ import AdminDashboard from "./pages/admin/AdminDashboard.jsx";
 import ReceptionDashboard from "./pages/reception/ReceptionDashboard.jsx";
 import DoctorDashboard from "./pages/doctor/DoctorDashboard.jsx";
 import DashboardHome from "./pages/DashboardHome.jsx";
-import ModulePage from "./pages/ModulePage.jsx";
 import DoctorManagement from "./pages/admin/DoctorManagement.jsx";
 import PatientManagement from "./pages/shared/PatientManagement.jsx";
 import AppointmentManagement from "./pages/shared/AppointmentManagement.jsx";
 import TreatmentManagement from "./pages/shared/TreatmentManagement.jsx";
+import BillingManagement from "./pages/shared/BillingManagement.jsx";
+import PaymentManagement from "./pages/shared/PaymentManagement.jsx";
+import OutstandingManagement from "./pages/admin/OutstandingManagement.jsx";
+import ReportsAnalytics from "./pages/admin/ReportsAnalytics.jsx";
+import UserManagement from "./pages/admin/UserManagement.jsx";
+import AuditLogs from "./pages/admin/AuditLogs.jsx";
+import ClinicSettings from "./pages/admin/ClinicSettings.jsx";
+import FollowUpManagement from "./pages/doctor/FollowUpManagement.jsx";
 
 function App() {
   return (
@@ -21,27 +28,33 @@ function App() {
           <Route index element={<DashboardHome />} />
           <Route path="doctors" element={<DoctorManagement />} />
           <Route path="patients" element={<PatientManagement />} />
-          {["appointments","treatments","billing","payments","outstanding","reports","users","audit-logs","settings"].map((path) => (
-            <Route key={path} path={path} element={path === "appointments" ? <AppointmentManagement /> : path === "treatments" ? <TreatmentManagement /> : <ModulePage title={path.split("-").map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ")} />} />
-          ))}
+          <Route path="appointments" element={<AppointmentManagement />} />
+          <Route path="treatments" element={<TreatmentManagement />} />
+          <Route path="billing" element={<BillingManagement />} />
+          <Route path="payments" element={<PaymentManagement />} />
+          <Route path="outstanding" element={<OutstandingManagement />} />
+          <Route path="reports" element={<ReportsAnalytics />} />
+          <Route path="users" element={<UserManagement />} />
+          <Route path="audit-logs" element={<AuditLogs />} />
+          <Route path="settings" element={<ClinicSettings />} />
         </Route>
       </Route>
       <Route element={<ProtectedRoute allowedRoles={["RECEPTIONIST"]} />}>
         <Route path="/reception" element={<ReceptionDashboard />}>
           <Route index element={<DashboardHome />} />
           <Route path="patients" element={<PatientManagement />} />
-          {["appointments","billing","payments"].map((path) => (
-            <Route key={path} path={path} element={path === "appointments" ? <AppointmentManagement /> : path === "treatments" ? <TreatmentManagement /> : <ModulePage title={path.replaceAll("-", " ").replace(/\\b\\w/g, (letter) => letter.toUpperCase())} />} />
-          ))}
+          <Route path="appointments" element={<AppointmentManagement />} />
+          <Route path="billing" element={<BillingManagement />} />
+          <Route path="payments" element={<PaymentManagement />} />
         </Route>
       </Route>
       <Route element={<ProtectedRoute allowedRoles={["DOCTOR"]} />}>
         <Route path="/doctor" element={<DoctorDashboard />}>
           <Route index element={<DashboardHome />} />
           <Route path="patients" element={<PatientManagement />} />
-          {["appointments","treatments","follow-ups"].map((path) => (
-            <Route key={path} path={path} element={path === "appointments" ? <AppointmentManagement /> : <ModulePage title={path.replaceAll("-", " ").replace(/\\b\\w/g, (letter) => letter.toUpperCase())} />} />
-          ))}
+          <Route path="appointments" element={<AppointmentManagement />} />
+          <Route path="treatments" element={<TreatmentManagement />} />
+          <Route path="follow-ups" element={<FollowUpManagement />} />
         </Route>
       </Route>
       <Route path="/unauthorized" element={<Unauthorized />} />

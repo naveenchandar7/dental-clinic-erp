@@ -1,5 +1,6 @@
 package com.clinic.backend.auth;
 
+import com.clinic.backend.audit.AuditLogService;
 import com.clinic.backend.auth.dto.AdminSetupRequest;
 import com.clinic.backend.auth.dto.LoginRequest;
 import com.clinic.backend.auth.dto.LoginResponse;
@@ -43,6 +44,7 @@ public class AuthController {
     private final RefreshTokenService refreshTokenService;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AuditLogService auditLogService;
     private final boolean cookieSecure;
 
     public AuthController(
@@ -51,12 +53,14 @@ public class AuthController {
             RefreshTokenService refreshTokenService,
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
+            AuditLogService auditLogService,
             @Value("${app.auth.cookie-secure:false}") boolean cookieSecure) {
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
         this.refreshTokenService = refreshTokenService;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.auditLogService = auditLogService;
         this.cookieSecure = cookieSecure;
     }
 
@@ -97,6 +101,7 @@ public class AuthController {
         admin.setActive(true);
         admin.setMustChangePassword(true);
         userRepository.save(admin);
+        auditLogService.log(admin.getUsername(), "ADMIN", "CREATE", "AUTH", admin.getUsername(), "Initial administrator account created");
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(Map.of("message", "Administrator account created successfully."));
@@ -115,6 +120,7 @@ public class AuthController {
 
             String accessToken = jwtService.generateToken(user.getUsername(), role);
             RefreshTokenService.IssuedRefreshToken refresh = refreshTokenService.issue(user.getUsername());
+            auditLogService.log(user.getUsername(), role, "LOGIN", "AUTH", user.getUsername(), "User signed in");
 
             return ResponseEntity.ok()
                     .header(HttpHeaders.SET_COOKIE, refreshCookie(refresh.value(),
@@ -158,8 +164,12 @@ public class AuthController {
 
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(
-            @CookieValue(name = REFRESH_COOKIE, required = false) String rawRefreshToken) {
+            @CookieValue(name = REFRESH_COOKIE, required = false) String rawRefreshToken,
+            Authentication authentication) {
         refreshTokenService.revoke(rawRefreshToken);
+        if (authentication != null) {
+            auditLogService.log(authentication.getName(), null, "LOGOUT", "AUTH", authentication.getName(), "User signed out");
+        }
         return ResponseEntity.noContent()
                 .header(HttpHeaders.SET_COOKIE, clearRefreshCookie().toString())
                 .build();

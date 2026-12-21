@@ -16,7 +16,7 @@ This application is designed to manage the daily operations of a single dental c
 - React.js
 
 ### Backend
-- Java 21
+- Java 25
 - Spring Boot
 - Spring Security
 
