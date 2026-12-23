@@ -92,26 +92,48 @@ function AppointmentManagement() {
   const [toast, setToast] = useState(null);
   const [confirmAction, setConfirmAction] = useState(null);
 
+  const loadReferenceData = useCallback(async () => {
+    if (readOnly) return;
+
+    const patientPath = role === "ADMIN" ? "/api/admin/patients" : "/api/reception/patients";
+    const doctorPath = role === "ADMIN" ? "/api/admin/doctors" : "/api/reception/doctors";
+    const [patientResult, doctorResult] = await Promise.allSettled([
+      request(patientPath),
+      request(doctorPath)
+    ]);
+
+    const errors = [];
+    if (patientResult.status === "fulfilled") {
+      setPatients(patientResult.value.filter((patient) => patient.status === "Active"));
+    } else {
+      errors.push(`Patient list: ${patientResult.reason?.message || "Unable to load patients."}`);
+    }
+
+    if (doctorResult.status === "fulfilled") {
+      setDoctors(doctorResult.value.filter((doctor) => doctor.status === "Active"));
+    } else {
+      errors.push(`Doctor list: ${doctorResult.reason?.message || "Unable to load doctors."}`);
+    }
+
+    if (errors.length) {
+      setToast({ type: "error", message: errors.join(" ") });
+    }
+  }, [readOnly, role]);
+
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
       const rows = await request(`${base}/appointments`);
       setAppointments(rows);
-      if (!readOnly) {
-        const patientPath = role === "ADMIN" ? "/api/admin/patients" : "/api/reception/patients";
-        const doctorPath = role === "ADMIN" ? "/api/admin/doctors" : "/api/reception/doctors";
-        const [patientRows, doctorRows] = await Promise.all([request(patientPath), request(doctorPath)]);
-        setPatients(patientRows.filter((p) => p.status === "Active"));
-        setDoctors(doctorRows.filter((d) => d.status === "Active"));
-      }
     } catch (e) {
       setError("");
       setToast({ type: "error", message: e.message || "Unable to load appointments." });
     } finally {
       setLoading(false);
     }
-  }, [base, readOnly, role]);
+    await loadReferenceData();
+  }, [base, loadReferenceData]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -127,9 +149,11 @@ function AppointmentManagement() {
 
   const openCreate = () => {
     setFormError("");
+    setFieldErrors({});
     setEditing(null);
     setForm({ ...emptyForm, appointmentDate: localDateString() });
     setShowForm(true);
+    loadReferenceData();
   };
   const openEdit = (a) => {
     setFormError("");
