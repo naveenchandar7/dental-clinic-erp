@@ -3,14 +3,15 @@ package com.clinic.backend.appointment;
 import com.clinic.backend.doctor.Doctor;
 import com.clinic.backend.patient.Patient;
 import jakarta.persistence.*;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 @Entity
 @Table(name = "appointments", indexes = {
-    @Index(name = "idx_appointment_date_doctor", columnList = "appointment_date,doctor_id"),
-    @Index(name = "idx_appointment_patient", columnList = "patient_id")
+        @Index(name = "idx_appointment_date_doctor", columnList = "appointment_date,doctor_id"),
+        @Index(name = "idx_appointment_patient", columnList = "patient_id")
 })
 public class Appointment {
     @Id
@@ -50,7 +51,8 @@ public class Appointment {
     @Column(nullable = false)
     private LocalDateTime updatedAt;
 
-    protected Appointment() {}
+    protected Appointment() {
+    }
 
     public Appointment(String appointmentId, Patient patient, Doctor doctor, LocalDate appointmentDate,
                        LocalTime startTime, LocalTime endTime, String reason) {
@@ -65,22 +67,59 @@ public class Appointment {
     }
 
     @PrePersist
-    protected void onCreate() { createdAt = LocalDateTime.now(); updatedAt = createdAt; }
+    protected void onCreate() {
+        createdAt = LocalDateTime.now();
+        updatedAt = createdAt;
+    }
 
     @PreUpdate
-    protected void onUpdate() { updatedAt = LocalDateTime.now(); }
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
 
-    public Long getId() { return id; }
-    public String getAppointmentId() { return appointmentId; }
-    public Patient getPatient() { return patient; }
-    public Doctor getDoctor() { return doctor; }
-    public LocalDate getAppointmentDate() { return appointmentDate; }
-    public LocalTime getStartTime() { return startTime; }
-    public LocalTime getEndTime() { return endTime; }
-    public String getReason() { return reason; }
-    public AppointmentStatus getStatus() { return status; }
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public LocalDateTime getUpdatedAt() { return updatedAt; }
+    public Long getId() {
+        return id;
+    }
+
+    public String getAppointmentId() {
+        return appointmentId;
+    }
+
+    public Patient getPatient() {
+        return patient;
+    }
+
+    public Doctor getDoctor() {
+        return doctor;
+    }
+
+    public LocalDate getAppointmentDate() {
+        return appointmentDate;
+    }
+
+    public LocalTime getStartTime() {
+        return startTime;
+    }
+
+    public LocalTime getEndTime() {
+        return endTime;
+    }
+
+    public String getReason() {
+        return reason;
+    }
+
+    public AppointmentStatus getStatus() {
+        return status;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
 
     public void reschedule(Patient patient, Doctor doctor, LocalDate date, LocalTime start,
                            LocalTime end, String reason) {
@@ -92,5 +131,7 @@ public class Appointment {
         this.reason = reason;
     }
 
-    public void changeStatus(AppointmentStatus status) { this.status = status; }
+    public void changeStatus(AppointmentStatus status) {
+        this.status = status;
+    }
 }

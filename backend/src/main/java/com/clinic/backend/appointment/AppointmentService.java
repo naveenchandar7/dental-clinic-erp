@@ -31,17 +31,19 @@ public class AppointmentService {
     @Transactional(readOnly = true)
     public List<AppointmentResponse> findAll() {
         return appointments.findAllByOrderByAppointmentDateDescStartTimeDesc()
-            .stream().map(AppointmentResponse::from).toList();
+                .stream().map(AppointmentResponse::from).toList();
     }
 
     @Transactional(readOnly = true)
     public List<AppointmentResponse> findForDoctor(String email) {
         return appointments.findByDoctor_EmailIgnoreCaseOrderByAppointmentDateDescStartTimeDesc(email)
-            .stream().map(AppointmentResponse::from).toList();
+                .stream().map(AppointmentResponse::from).toList();
     }
 
     @Transactional(readOnly = true)
-    public AppointmentResponse findById(String id) { return AppointmentResponse.from(get(id)); }
+    public AppointmentResponse findById(String id) {
+        return AppointmentResponse.from(get(id));
+    }
 
     @Transactional
     public AppointmentResponse create(AppointmentRequest request) {
@@ -51,7 +53,7 @@ public class AppointmentService {
         ensureAvailable(request, null);
         String id = "APT" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         return AppointmentResponse.from(appointments.save(new Appointment(id, patient, doctor,
-            request.appointmentDate(), request.startTime(), request.endTime(), clean(request.reason()))));
+                request.appointmentDate(), request.startTime(), request.endTime(), clean(request.reason()))));
     }
 
     @Transactional
@@ -65,7 +67,7 @@ public class AppointmentService {
         validateTime(request);
         ensureAvailable(request, id);
         appointment.reschedule(patient, doctor, request.appointmentDate(), request.startTime(),
-            request.endTime(), clean(request.reason()));
+                request.endTime(), clean(request.reason()));
         return AppointmentResponse.from(appointments.save(appointment));
     }
 
@@ -84,19 +86,21 @@ public class AppointmentService {
 
     private void ensureAvailable(AppointmentRequest r, String currentId) {
         boolean doctorBusy = currentId == null
-            ? appointments.existsByDoctor_DoctorIdAndAppointmentDateAndStatusNotAndStartTimeLessThanAndEndTimeGreaterThan(
+                ? appointments.existsByDoctor_DoctorIdAndAppointmentDateAndStatusNotAndStartTimeLessThanAndEndTimeGreaterThan(
                 r.doctorId(), r.appointmentDate(), AppointmentStatus.CANCELLED, r.endTime(), r.startTime())
-            : appointments.existsByDoctor_DoctorIdAndAppointmentDateAndStatusNotAndAppointmentIdNotAndStartTimeLessThanAndEndTimeGreaterThan(
+                : appointments.existsByDoctor_DoctorIdAndAppointmentDateAndStatusNotAndAppointmentIdNotAndStartTimeLessThanAndEndTimeGreaterThan(
                 r.doctorId(), r.appointmentDate(), AppointmentStatus.CANCELLED, currentId, r.endTime(), r.startTime());
 
         boolean patientBusy = currentId == null
-            ? appointments.existsByPatient_PatientIdAndAppointmentDateAndStatusNotAndStartTimeLessThanAndEndTimeGreaterThan(
+                ? appointments.existsByPatient_PatientIdAndAppointmentDateAndStatusNotAndStartTimeLessThanAndEndTimeGreaterThan(
                 r.patientId(), r.appointmentDate(), AppointmentStatus.CANCELLED, r.endTime(), r.startTime())
-            : appointments.existsByPatient_PatientIdAndAppointmentDateAndStatusNotAndAppointmentIdNotAndStartTimeLessThanAndEndTimeGreaterThan(
+                : appointments.existsByPatient_PatientIdAndAppointmentDateAndStatusNotAndAppointmentIdNotAndStartTimeLessThanAndEndTimeGreaterThan(
                 r.patientId(), r.appointmentDate(), AppointmentStatus.CANCELLED, currentId, r.endTime(), r.startTime());
 
-        if (doctorBusy) throw new ResponseStatusException(HttpStatus.CONFLICT, "Doctor already has an appointment during this time");
-        if (patientBusy) throw new ResponseStatusException(HttpStatus.CONFLICT, "Patient already has an appointment during this time");
+        if (doctorBusy)
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Doctor already has an appointment during this time");
+        if (patientBusy)
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Patient already has an appointment during this time");
     }
 
     private void validateTime(AppointmentRequest r) {
@@ -115,22 +119,26 @@ public class AppointmentService {
 
     private Patient activePatient(String id) {
         Patient p = patients.findByPatientId(id)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Patient not found"));
-        if (!"Active".equalsIgnoreCase(p.getStatus())) throw new ResponseStatusException(HttpStatus.CONFLICT, "Patient is inactive");
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Patient not found"));
+        if (!"Active".equalsIgnoreCase(p.getStatus()))
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Patient is inactive");
         return p;
     }
 
     private Doctor activeDoctor(String id) {
         Doctor d = doctors.findByDoctorId(id)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Doctor not found"));
-        if (!"Active".equalsIgnoreCase(d.getStatus())) throw new ResponseStatusException(HttpStatus.CONFLICT, "Doctor is inactive");
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Doctor not found"));
+        if (!"Active".equalsIgnoreCase(d.getStatus()))
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Doctor is inactive");
         return d;
     }
 
     private Appointment get(String id) {
         return appointments.findByAppointmentId(id)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Appointment not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Appointment not found"));
     }
 
-    private String clean(String value) { return value == null || value.isBlank() ? null : value.trim(); }
+    private String clean(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
 }
