@@ -388,3 +388,18 @@
     padding-right: 17px;
   }
 }
+
+.patient-field-error {
+  display: block;
+  margin-top: 5px;
+  color: #b42318;
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+.patient-form-grid input[aria-invalid="true"],
+.patient-form-grid select[aria-invalid="true"],
+.patient-form-grid textarea[aria-invalid="true"] {
+  border-color: #b42318;
+  outline-color: #b42318;
+}
