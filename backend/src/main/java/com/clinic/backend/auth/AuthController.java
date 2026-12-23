@@ -1,8 +1,11 @@
 package com.clinic.backend.auth;
 
+import com.clinic.backend.audit.AuditLogService;
+import com.clinic.backend.auth.dto.AdminSetupRequest;
 import com.clinic.backend.auth.dto.LoginRequest;
 import com.clinic.backend.auth.dto.LoginResponse;
 import com.clinic.backend.auth.dto.RefreshResponse;
+import com.clinic.backend.user.Role;
 import com.clinic.backend.user.User;
 import com.clinic.backend.user.UserRepository;
 import jakarta.validation.Valid;
@@ -12,6 +15,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.LockedException;
@@ -19,10 +23,12 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.CookieValue;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -37,6 +43,8 @@ public class AuthController {
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final AuditLogService auditLogService;
     private final boolean cookieSecure;
 
     public AuthController(
@@ -44,12 +52,59 @@ public class AuthController {
             JwtService jwtService,
             RefreshTokenService refreshTokenService,
             UserRepository userRepository,
+            PasswordEncoder passwordEncoder,
+            AuditLogService auditLogService,
             @Value("${app.auth.cookie-secure:false}") boolean cookieSecure) {
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
         this.refreshTokenService = refreshTokenService;
         this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.auditLogService = auditLogService;
         this.cookieSecure = cookieSecure;
+    }
+
+    @GetMapping("/setup-status")
+    public ResponseEntity<?> setupStatus() {
+        return ResponseEntity.ok(Map.of(
+                "setupRequired", !userRepository.existsByRole(Role.ADMIN)));
+    }
+
+    /**
+     * Public only until the first ADMIN account is created.
+     * After that, this endpoint refuses all further setup attempts.
+     */
+    @PostMapping("/setup-admin")
+    @Transactional
+    public ResponseEntity<?> setupAdmin(@Valid @RequestBody AdminSetupRequest request) {
+        if (userRepository.existsByRole(Role.ADMIN)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("error", "An administrator account already exists."));
+        }
+
+        if (!request.password().equals(request.confirmPassword())) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", "Password and confirm password do not match."));
+        }
+
+        String username = request.username().trim();
+        if (userRepository.existsByUsername(username)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("error", "Username is already in use."));
+        }
+
+        User admin = new User();
+        admin.setFullName(request.fullName().trim());
+        admin.setUsername(username);
+        admin.setPassword(passwordEncoder.encode(request.password()));
+        admin.setRole(Role.ADMIN);
+        admin.setActive(true);
+        admin.setMustChangePassword(true);
+        userRepository.save(admin);
+        auditLogService.log(admin.getUsername(), "ADMIN", "CREATE", "AUTH", admin.getUsername(), "Initial administrator account created");
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(Map.of("message", "Administrator account created successfully."));
     }
 
     @PostMapping("/login")
@@ -65,6 +120,7 @@ public class AuthController {
 
             String accessToken = jwtService.generateToken(user.getUsername(), role);
             RefreshTokenService.IssuedRefreshToken refresh = refreshTokenService.issue(user.getUsername());
+            auditLogService.log(user.getUsername(), role, "LOGIN", "AUTH", user.getUsername(), "User signed in");
 
             return ResponseEntity.ok()
                     .header(HttpHeaders.SET_COOKIE, refreshCookie(refresh.value(),
@@ -108,8 +164,12 @@ public class AuthController {
 
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(
-            @CookieValue(name = REFRESH_COOKIE, required = false) String rawRefreshToken) {
+            @CookieValue(name = REFRESH_COOKIE, required = false) String rawRefreshToken,
+            Authentication authentication) {
         refreshTokenService.revoke(rawRefreshToken);
+        if (authentication != null) {
+            auditLogService.log(authentication.getName(), null, "LOGOUT", "AUTH", authentication.getName(), "User signed out");
+        }
         return ResponseEntity.noContent()
                 .header(HttpHeaders.SET_COOKIE, clearRefreshCookie().toString())
                 .build();

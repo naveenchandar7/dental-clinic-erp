@@ -104,3 +104,18 @@ export async function authenticatedFetch(url, options = {}) {
 }
 
 export { API_URL };
+
+
+export async function getAdminSetupStatus() {
+  const response = await fetch(`${API_URL}/api/auth/setup-status`);
+  return parseResponse(response);
+}
+
+export async function createFirstAdmin(details) {
+  const response = await fetch(`${API_URL}/api/auth/setup-admin`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(details),
+  });
+  return parseResponse(response);
+}

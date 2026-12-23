@@ -13,7 +13,6 @@ function PatientManagement() {
   const { auth } = useAuth();
   const role = auth?.role || "";
   const readOnly = role === "DOCTOR";
-  const receptionistEditing = role === "RECEPTIONIST" && Boolean(editing);
   const workspace = role === "ADMIN" ? "admin" : role === "RECEPTIONIST" ? "reception" : "doctor";
   const endpoint = `${API_URL}/api/${workspace}/patients`;
 
@@ -26,6 +25,9 @@ function PatientManagement() {
   const [selected, setSelected] = useState(null);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(emptyForm);
+  const [fieldErrors, setFieldErrors] = useState({});
+
+  const receptionistEditing = role === "RECEPTIONIST" && Boolean(editing);
 
   const loadPatients = async () => {
     setLoading(true);
@@ -55,12 +57,14 @@ function PatientManagement() {
 
   const updateField = (event) => {
     const { name, value } = event.target;
+    setFieldErrors((current) => ({ ...current, [name]: "" }));
     setForm((current) => ({ ...current, [name]: value }));
   };
 
   const openCreate = () => {
     setEditing(null);
     setForm(emptyForm);
+    setFieldErrors({});
     setError("");
     setShowForm(true);
   };
@@ -78,6 +82,7 @@ function PatientManagement() {
       allergies: patient.allergies || "",
       medicalConditions: patient.medicalConditions || ""
     });
+    setFieldErrors({});
     setError("");
     setShowForm(true);
   };
@@ -86,11 +91,13 @@ function PatientManagement() {
     setShowForm(false);
     setEditing(null);
     setForm(emptyForm);
+    setFieldErrors({});
   };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
+    setFieldErrors({});
     setSaving(true);
     try {
       const response = await authenticatedFetch(
@@ -110,11 +117,16 @@ function PatientManagement() {
         }
       );
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.message || data.error || "Unable to save patient.");
+      if (!response.ok) {
+        const requestError = new Error(data.message || data.error || "Unable to save patient.");
+        requestError.fieldErrors = data.fieldErrors || {};
+        throw requestError;
+      }
       await loadPatients();
       closeForm();
     } catch (err) {
       setError(err.message || "Unable to save patient.");
+      setFieldErrors(err.fieldErrors || {});
     } finally {
       setSaving(false);
     }
@@ -182,12 +194,12 @@ function PatientManagement() {
           <form onSubmit={handleSubmit}>
             <div className="patient-form-section"><h3><UserRound size={16} /> Personal Information</h3>
               <div className="patient-form-grid">
-                <label>Full Name *<input name="fullName" required maxLength="120" value={form.fullName} onChange={updateField} placeholder="Patient full name" /></label>
-                <label>Date of Birth *<input name="dateOfBirth" required type="date" max={new Date().toISOString().slice(0,10)} value={form.dateOfBirth} onChange={updateField} /></label>
-                <label>Gender *<select name="gender" required value={form.gender} onChange={updateField}><option value="">Select gender</option><option>Male</option><option>Female</option><option>Other</option></select></label>
-                <label>Phone Number *<input name="phone" required type="tel" minLength="10" maxLength="20" value={form.phone} onChange={updateField} placeholder="10-digit phone number" /></label>
-                <label>Email Address<input name="email" type="email" maxLength="254" value={form.email} onChange={updateField} placeholder="patient@example.com" /></label>
-                <label>Blood Group<select name="bloodGroup" value={form.bloodGroup} onChange={updateField}><option value="">Not known</option>{["A+","A-","B+","B-","AB+","AB-","O+","O-"].map((group) => <option key={group}>{group}</option>)}</select></label>
+                <label>Full Name *<input name="fullName" required maxLength="120" value={form.fullName} onChange={updateField} placeholder="Patient full name" aria-invalid={!!fieldErrors.fullName} />{fieldErrors.fullName && <small className="patient-field-error">{fieldErrors.fullName}</small>}</label>
+                <label>Date of Birth *<input name="dateOfBirth" required type="date" max={new Date().toISOString().slice(0,10)} value={form.dateOfBirth} onChange={updateField} aria-invalid={!!fieldErrors.dateOfBirth} />{fieldErrors.dateOfBirth && <small className="patient-field-error">{fieldErrors.dateOfBirth}</small>}</label>
+                <label>Gender *<select name="gender" required value={form.gender} onChange={updateField} aria-invalid={!!fieldErrors.gender}><option value="">Select gender</option><option>Male</option><option>Female</option><option>Other</option></select>{fieldErrors.gender && <small className="patient-field-error">{fieldErrors.gender}</small>}</label>
+                <label>Phone Number *<input name="phone" required type="tel" minLength="10" maxLength="20" value={form.phone} onChange={updateField} placeholder="10-digit phone number" aria-invalid={!!fieldErrors.phone} />{fieldErrors.phone && <small className="patient-field-error">{fieldErrors.phone}</small>}</label>
+                <label>Email Address<input name="email" type="email" maxLength="254" value={form.email} onChange={updateField} placeholder="patient@example.com" aria-invalid={!!fieldErrors.email} />{fieldErrors.email && <small className="patient-field-error">{fieldErrors.email}</small>}</label>
+                <label>Blood Group<select name="bloodGroup" value={form.bloodGroup} onChange={updateField} aria-invalid={!!fieldErrors.bloodGroup}><option value="">Not known</option>{["A+","A-","B+","B-","AB+","AB-","O+","O-"].map((group) => <option key={group}>{group}</option>)}</select>{fieldErrors.bloodGroup && <small className="patient-field-error">{fieldErrors.bloodGroup}</small>}</label>
                 <label className="patient-full-field">Address<textarea name="address" rows="2" maxLength="500" value={form.address} onChange={updateField} placeholder="Patient address" /></label>
               </div>
             </div>
@@ -197,7 +209,7 @@ function PatientManagement() {
                 <label className="patient-full-field">Existing Medical Conditions<textarea name="medicalConditions" rows="2" maxLength="1500" value={form.medicalConditions} onChange={updateField} placeholder="Mention existing conditions, or write None / Not known" /></label>
               </div>
               <p className="patient-note">Record only information provided or confirmed by the patient. The doctor can review these details during consultation.</p>
-            </div>
+            </div>}
             <div className="patient-modal-actions"><button className="patient-cancel" type="button" onClick={closeForm}>Cancel</button><button className="patient-primary-button" type="submit" disabled={saving}>{saving ? "Saving..." : editing ? "Save Changes" : "Register Patient"}</button></div>
           </form>
         </section>
