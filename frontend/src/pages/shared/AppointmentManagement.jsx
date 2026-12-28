@@ -6,7 +6,7 @@ import "./AppointmentManagement.css";
 
 const emptyForm = {
   patientId: "", doctorId: "", appointmentDate: "",
-  startTime: "09:00", endTime: "09:30", reason: ""
+  appointmentTime: "09:00", reason: ""
 };
 
 async function request(path, options = {}) {
@@ -160,7 +160,7 @@ function AppointmentManagement() {
     setEditing(a);
     setForm({
       patientId: a.patientId, doctorId: a.doctorId, appointmentDate: a.appointmentDate,
-      startTime: a.startTime, endTime: a.endTime, reason: a.reason || ""
+      appointmentTime: a.startTime, reason: a.reason || ""
     });
     setShowForm(true);
   };
@@ -170,7 +170,7 @@ function AppointmentManagement() {
     e.preventDefault();
     setSaving(true);
     setFormError("");
-    const validation = {}; if (!form.patientId) validation.patientId = "Please select a patient."; if (!form.doctorId) validation.doctorId = "Please select a doctor."; if (!form.appointmentDate) validation.appointmentDate = "Please select an appointment date."; if (!form.startTime) validation.startTime = "Please select a start time."; if (!form.endTime) validation.endTime = "Please select an end time."; if (form.startTime && form.endTime && form.endTime <= form.startTime) validation.endTime = "End time must be later than start time."; if (Object.keys(validation).length) { setFieldErrors(validation); setSaving(false); return; } setFieldErrors({});
+    const validation = {}; if (!form.patientId) validation.patientId = "Please select a patient."; if (!form.doctorId) validation.doctorId = "Please select a doctor."; if (!form.appointmentDate) validation.appointmentDate = "Please select an appointment date."; if (!form.appointmentTime) validation.appointmentTime = "Please select an appointment time."; if (Object.keys(validation).length) { setFieldErrors(validation); setSaving(false); return; } setFieldErrors({});
     try {
       const path = `${base}/appointments${editing ? `/${editing.appointmentId}` : ""}`;
       await request(path, {
@@ -237,7 +237,7 @@ function AppointmentManagement() {
             <tbody>{filtered.map(a => <tr key={a.appointmentId}>
               <td><strong>{a.appointmentId}</strong><small>{a.reason || "General consultation"}</small></td>
               <td>{a.patientName}<small>{a.patientId}</small></td><td>{a.doctorName}<small>{a.doctorId}</small></td>
-              <td>{a.appointmentDate}<small>{formatTime12Hour(a.startTime)} – {formatTime12Hour(a.endTime)}</small></td>
+              <td>{a.appointmentDate}<small>{formatTime12Hour(a.startTime)}</small></td>
               <td><span className={`appointment-status status-${a.status.toLowerCase()}`}>{a.status.replace("_", " ")}</span></td>
               <td className="appointment-actions">
                 {!readOnly && a.status === "SCHEDULED" && <>
@@ -269,8 +269,7 @@ function AppointmentManagement() {
             </label>
             <div className="appointment-form-row">
               <label>Date *<input name="appointmentDate" type="date" min={localDateString()} required value={form.appointmentDate} onChange={updateField} aria-invalid={!!fieldErrors.appointmentDate}/>{fieldErrors.appointmentDate && <small className="appointment-field-error">{fieldErrors.appointmentDate}</small>}</label>
-              <Time12HourInput label="Start time" name="startTime" value={form.startTime} onChange={updateField} error={fieldErrors.startTime}/>
-              <Time12HourInput label="End time" name="endTime" value={form.endTime} onChange={updateField} error={fieldErrors.endTime}/>
+              <Time12HourInput label="Appointment time" name="appointmentTime" value={form.appointmentTime} onChange={updateField} error={fieldErrors.appointmentTime}/>
             </div>
             <label>Reason / Notes<textarea name="reason" rows="3" maxLength="500" value={form.reason} onChange={updateField} placeholder="Reason for visit (optional)" aria-invalid={!!fieldErrors.reason}/>{fieldErrors.reason && <small className="appointment-field-error">{fieldErrors.reason}</small>}</label>
             <div className="appointment-modal-actions"><button type="button" className="appointment-cancel" onClick={() => setShowForm(false)}>Close</button>
