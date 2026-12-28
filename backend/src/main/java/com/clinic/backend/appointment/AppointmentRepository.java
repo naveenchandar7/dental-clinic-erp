@@ -14,15 +14,15 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
 
     List<Appointment> findByDoctor_EmailIgnoreCaseOrderByAppointmentDateDescStartTimeDesc(String email);
 
-    boolean existsByDoctor_DoctorIdAndAppointmentDateAndStatusNotAndStartTimeLessThanAndEndTimeGreaterThan(
-            String doctorId, LocalDate date, AppointmentStatus excludedStatus, LocalTime requestedEnd, LocalTime requestedStart);
+    boolean existsByDoctor_DoctorIdAndAppointmentDateAndStatusNotAndStartTime(
+            String doctorId, LocalDate date, AppointmentStatus excludedStatus, LocalTime appointmentTime);
 
-    boolean existsByDoctor_DoctorIdAndAppointmentDateAndStatusNotAndAppointmentIdNotAndStartTimeLessThanAndEndTimeGreaterThan(
-            String doctorId, LocalDate date, AppointmentStatus excludedStatus, String appointmentId, LocalTime requestedEnd, LocalTime requestedStart);
+    boolean existsByDoctor_DoctorIdAndAppointmentDateAndStatusNotAndAppointmentIdNotAndStartTime(
+            String doctorId, LocalDate date, AppointmentStatus excludedStatus, String appointmentId, LocalTime appointmentTime);
 
-    boolean existsByPatient_PatientIdAndAppointmentDateAndStatusNotAndAppointmentIdNotAndStartTimeLessThanAndEndTimeGreaterThan(
-            String patientId, LocalDate date, AppointmentStatus excludedStatus, String appointmentId, LocalTime requestedEnd, LocalTime requestedStart);
+    boolean existsByPatient_PatientIdAndAppointmentDateAndStatusNotAndAppointmentIdNotAndStartTime(
+            String patientId, LocalDate date, AppointmentStatus excludedStatus, String appointmentId, LocalTime appointmentTime);
 
-    boolean existsByPatient_PatientIdAndAppointmentDateAndStatusNotAndStartTimeLessThanAndEndTimeGreaterThan(
-            String patientId, LocalDate date, AppointmentStatus excludedStatus, LocalTime requestedEnd, LocalTime requestedStart);
+    boolean existsByPatient_PatientIdAndAppointmentDateAndStatusNotAndStartTime(
+            String patientId, LocalDate date, AppointmentStatus excludedStatus, LocalTime appointmentTime);
 }
