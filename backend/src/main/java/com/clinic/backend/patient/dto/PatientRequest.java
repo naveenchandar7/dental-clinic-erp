@@ -7,8 +7,9 @@ public record PatientRequest(
         @NotBlank @Size(max = 120) String fullName,
         @NotNull @Past LocalDate dateOfBirth,
         @NotBlank @Pattern(regexp = "^(Male|Female|Other)$") String gender,
-        @NotBlank @Pattern(regexp = "^(?=(?:\\D*\\d){10,15}\\D*$)[0-9+() .-]{10,20}$",
-                message = "Enter a phone number containing 10 to 15 digits") String phone,
+        @NotBlank
+        @Pattern(regexp = "^[6-9][0-9]{9}$",
+                message = "Enter a valid 10-digit Indian mobile number") String phone,
         @Email @Size(max = 254) String email,
         @Size(max = 500) String address,
         @Pattern(regexp = "^(|A\\+|A-|B\\+|B-|AB\\+|AB-|O\\+|O-)$",
