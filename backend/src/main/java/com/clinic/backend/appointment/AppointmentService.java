@@ -53,7 +53,7 @@ public class AppointmentService {
         ensureAvailable(request, null);
         String id = "APT" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         return AppointmentResponse.from(appointments.save(new Appointment(id, patient, doctor,
-                request.appointmentDate(), request.startTime(), request.endTime(), clean(request.reason()))));
+                request.appointmentDate(), request.appointmentTime(), request.appointmentTime(), clean(request.reason()))));
     }
 
     @Transactional
@@ -66,8 +66,8 @@ public class AppointmentService {
         Doctor doctor = activeDoctor(request.doctorId());
         validateTime(request);
         ensureAvailable(request, id);
-        appointment.reschedule(patient, doctor, request.appointmentDate(), request.startTime(),
-                request.endTime(), clean(request.reason()));
+        appointment.reschedule(patient, doctor, request.appointmentDate(), request.appointmentTime(),
+                request.appointmentTime(), clean(request.reason()));
         return AppointmentResponse.from(appointments.save(appointment));
     }
 
@@ -86,32 +86,29 @@ public class AppointmentService {
 
     private void ensureAvailable(AppointmentRequest r, String currentId) {
         boolean doctorBusy = currentId == null
-                ? appointments.existsByDoctor_DoctorIdAndAppointmentDateAndStatusNotAndStartTimeLessThanAndEndTimeGreaterThan(
-                r.doctorId(), r.appointmentDate(), AppointmentStatus.CANCELLED, r.endTime(), r.startTime())
-                : appointments.existsByDoctor_DoctorIdAndAppointmentDateAndStatusNotAndAppointmentIdNotAndStartTimeLessThanAndEndTimeGreaterThan(
-                r.doctorId(), r.appointmentDate(), AppointmentStatus.CANCELLED, currentId, r.endTime(), r.startTime());
+                ? appointments.existsByDoctor_DoctorIdAndAppointmentDateAndStatusNotAndStartTime(
+                r.doctorId(), r.appointmentDate(), AppointmentStatus.CANCELLED, r.appointmentTime())
+                : appointments.existsByDoctor_DoctorIdAndAppointmentDateAndStatusNotAndAppointmentIdNotAndStartTime(
+                r.doctorId(), r.appointmentDate(), AppointmentStatus.CANCELLED, currentId, r.appointmentTime());
 
         boolean patientBusy = currentId == null
-                ? appointments.existsByPatient_PatientIdAndAppointmentDateAndStatusNotAndStartTimeLessThanAndEndTimeGreaterThan(
-                r.patientId(), r.appointmentDate(), AppointmentStatus.CANCELLED, r.endTime(), r.startTime())
-                : appointments.existsByPatient_PatientIdAndAppointmentDateAndStatusNotAndAppointmentIdNotAndStartTimeLessThanAndEndTimeGreaterThan(
-                r.patientId(), r.appointmentDate(), AppointmentStatus.CANCELLED, currentId, r.endTime(), r.startTime());
+                ? appointments.existsByPatient_PatientIdAndAppointmentDateAndStatusNotAndStartTime(
+                r.patientId(), r.appointmentDate(), AppointmentStatus.CANCELLED, r.appointmentTime())
+                : appointments.existsByPatient_PatientIdAndAppointmentDateAndStatusNotAndAppointmentIdNotAndStartTime(
+                r.patientId(), r.appointmentDate(), AppointmentStatus.CANCELLED, currentId, r.appointmentTime());
 
         if (doctorBusy)
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Doctor already has an appointment during this time");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Doctor already has an appointment at this time");
         if (patientBusy)
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Patient already has an appointment during this time");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Patient already has an appointment at this time");
     }
 
     private void validateTime(AppointmentRequest r) {
-        if (!r.startTime().isBefore(r.endTime())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "End time must be after start time");
-        }
-        ZonedDateTime clinicNow = ZonedDateTime.now(ZoneId.of("Asia/Kolkata"));
+                ZonedDateTime clinicNow = ZonedDateTime.now(ZoneId.of("Asia/Kolkata"));
         LocalDate clinicDate = clinicNow.toLocalDate();
         java.time.LocalTime clinicTime = clinicNow.toLocalTime();
         if (r.appointmentDate().isBefore(clinicDate)
-                || (r.appointmentDate().isEqual(clinicDate) && !r.startTime().isAfter(clinicTime))) {
+                || (r.appointmentDate().isEqual(clinicDate) && !r.appointmentTime().isAfter(clinicTime))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Please select a future appointment date and start time (India time)");
         }
