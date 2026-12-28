@@ -13,8 +13,7 @@ public record AppointmentResponse(
     String doctorId,
     String doctorName,
     LocalDate appointmentDate,
-    LocalTime startTime,
-    LocalTime endTime,
+    LocalTime appointmentTime,
     String reason,
     AppointmentStatus status,
     LocalDateTime createdAt,
@@ -23,7 +22,7 @@ public record AppointmentResponse(
     public static AppointmentResponse from(Appointment a) {
         return new AppointmentResponse(a.getAppointmentId(), a.getPatient().getPatientId(),
             a.getPatient().getFullName(), a.getDoctor().getDoctorId(), a.getDoctor().getFullName(),
-            a.getAppointmentDate(), a.getStartTime(), a.getEndTime(), a.getReason(),
+            a.getAppointmentDate(), a.getStartTime(), a.getReason(),
             a.getStatus(), a.getCreatedAt(), a.getUpdatedAt());
     }
 }
