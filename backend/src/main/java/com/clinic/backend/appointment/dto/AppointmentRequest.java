@@ -11,7 +11,6 @@ public record AppointmentRequest(
     @NotBlank(message = "Please select a patient") String patientId,
     @NotBlank(message = "Please select a doctor") String doctorId,
     @NotNull(message = "Please select an appointment date") @FutureOrPresent(message = "Appointment date cannot be in the past") LocalDate appointmentDate,
-    @NotNull(message = "Please select a start time") LocalTime startTime,
-    @NotNull(message = "Please select an end time") LocalTime endTime,
+    @NotNull(message = "Please select an appointment time") LocalTime appointmentTime,
     @Size(max = 500, message = "Reason must be 500 characters or fewer") String reason
 ) {}
