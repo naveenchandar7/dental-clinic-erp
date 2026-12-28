@@ -160,7 +160,7 @@ function AppointmentManagement() {
     setEditing(a);
     setForm({
       patientId: a.patientId, doctorId: a.doctorId, appointmentDate: a.appointmentDate,
-      appointmentTime: a.startTime, reason: a.reason || ""
+      appointmentTime: a.appointmentTime, reason: a.reason || ""
     });
     setShowForm(true);
   };
@@ -237,7 +237,7 @@ function AppointmentManagement() {
             <tbody>{filtered.map(a => <tr key={a.appointmentId}>
               <td><strong>{a.appointmentId}</strong><small>{a.reason || "General consultation"}</small></td>
               <td>{a.patientName}<small>{a.patientId}</small></td><td>{a.doctorName}<small>{a.doctorId}</small></td>
-              <td>{a.appointmentDate}<small>{formatTime12Hour(a.startTime)}</small></td>
+              <td>{a.appointmentDate}<small>{formatTime12Hour(a.appointmentTime)}</small></td>
               <td><span className={`appointment-status status-${a.status.toLowerCase()}`}>{a.status.replace("_", " ")}</span></td>
               <td className="appointment-actions">
                 {!readOnly && a.status === "SCHEDULED" && <>
