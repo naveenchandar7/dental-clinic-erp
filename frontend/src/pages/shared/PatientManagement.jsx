@@ -98,6 +98,15 @@ function PatientManagement() {
     event.preventDefault();
     setError("");
     setFieldErrors({});
+
+    const phone = form.phone.trim();
+    if (!/^[6-9][0-9]{9}$/.test(phone)) {
+      setFieldErrors({
+        phone: "Enter a valid 10-digit Indian mobile number starting with 6, 7, 8 or 9."
+      });
+      return;
+    }
+
     setSaving(true);
     try {
       const response = await authenticatedFetch(
@@ -197,7 +206,7 @@ function PatientManagement() {
                 <label>Full Name *<input name="fullName" required maxLength="120" value={form.fullName} onChange={updateField} placeholder="Patient full name" aria-invalid={!!fieldErrors.fullName} />{fieldErrors.fullName && <small className="patient-field-error">{fieldErrors.fullName}</small>}</label>
                 <label>Date of Birth *<input name="dateOfBirth" required type="date" max={new Date().toISOString().slice(0,10)} value={form.dateOfBirth} onChange={updateField} aria-invalid={!!fieldErrors.dateOfBirth} />{fieldErrors.dateOfBirth && <small className="patient-field-error">{fieldErrors.dateOfBirth}</small>}</label>
                 <label>Gender *<select name="gender" required value={form.gender} onChange={updateField} aria-invalid={!!fieldErrors.gender}><option value="">Select gender</option><option>Male</option><option>Female</option><option>Other</option></select>{fieldErrors.gender && <small className="patient-field-error">{fieldErrors.gender}</small>}</label>
-                <label>Phone Number *<input name="phone" required type="tel" inputMode="numeric" minLength="10" maxLength="10" pattern="[6-9][0-9]{9}" value={form.phone} onChange={updateField} placeholder="10-digit Indian mobile number" aria-invalid={!!fieldErrors.phone} />{fieldErrors.phone && <small className="patient-field-error">{fieldErrors.phone}</small>}</label>
+                <label>Phone Number *<input name="phone" required type="tel" inputMode="numeric" minLength="10" maxLength="10" pattern="[6-9][0-9]{9}" value={form.phone} onChange={updateField} placeholder="10-digit Indian mobile number" aria-invalid={!!fieldErrors.phone} aria-describedby={fieldErrors.phone ? "patient-phone-error" : undefined} />{fieldErrors.phone && <small id="patient-phone-error" className="patient-field-error">{fieldErrors.phone}</small>}</label>
                 <label>Email Address<input name="email" type="email" maxLength="254" value={form.email} onChange={updateField} placeholder="patient@example.com" aria-invalid={!!fieldErrors.email} />{fieldErrors.email && <small className="patient-field-error">{fieldErrors.email}</small>}</label>
                 <label>Blood Group<select name="bloodGroup" value={form.bloodGroup} onChange={updateField} aria-invalid={!!fieldErrors.bloodGroup}><option value="">Not known</option>{["A+","A-","B+","B-","AB+","AB-","O+","O-"].map((group) => <option key={group}>{group}</option>)}</select>{fieldErrors.bloodGroup && <small className="patient-field-error">{fieldErrors.bloodGroup}</small>}</label>
                 <label className="patient-full-field">Address<textarea name="address" rows="2" maxLength="500" value={form.address} onChange={updateField} placeholder="Patient address" aria-invalid={!!fieldErrors.address} />{fieldErrors.address && <small className="patient-field-error">{fieldErrors.address}</small>}</label>
