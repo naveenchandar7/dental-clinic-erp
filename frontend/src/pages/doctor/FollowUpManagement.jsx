@@ -233,12 +233,12 @@ function FollowUpManagement() {
               <div><p className="erp-eyebrow">{editingId ? `EDIT ${editingId}` : "NEW FOLLOW-UP"}</p><h2>{editingId ? "Update Follow-up" : "Schedule Follow-up"}</h2></div>
               <button className="erp-modal-close" onClick={() => setModalOpen(false)}><X size={20} /></button>
             </header>
-            <form onSubmit={handleSave}>
+            <form noValidate onSubmit={handleSave}>
               <div className="erp-modal-body">
                 <div className="erp-form-grid">
                   <div className="erp-field">
                     <label>Patient *</label>
-                    <select value={form.patientId} disabled={Boolean(editingId)} onChange={(e) => setForm({ ...form, patientId: e.target.value })}>
+                    <select value={form.patientId} disabled={Boolean(editingId)} aria-invalid={!!fieldErrors.patientId} onChange={(e) => { setForm({ ...form, patientId: e.target.value }); setFieldErrors((p) => ({ ...p, patientId: "" })); }}>
                       <option value="">Select patient</option>
                       {patients.map((p) => (
                         <option key={p.patientId} value={p.patientId}>{p.fullName} ({p.patientId})</option>
@@ -248,27 +248,29 @@ function FollowUpManagement() {
                   </div>
                   <div className="erp-field">
                     <label>Follow-up Date *</label>
-                    <input type="date" value={form.followUpDate} onChange={(e) => setForm({ ...form, followUpDate: e.target.value })} />
+                    <input type="date" value={form.followUpDate} aria-invalid={!!fieldErrors.followUpDate} onChange={(e) => { setForm({ ...form, followUpDate: e.target.value }); setFieldErrors((p) => ({ ...p, followUpDate: "" })); }} />
                     {fieldErrors.followUpDate && <span className="erp-field-error">{fieldErrors.followUpDate}</span>}
                   </div>
                   <div className="erp-field erp-field-full">
                     <label>Reason *</label>
-                    <input value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} placeholder="e.g., Post-root canal review" />
+                    <input value={form.reason} aria-invalid={!!fieldErrors.reason} onChange={(e) => { setForm({ ...form, reason: e.target.value }); setFieldErrors((p) => ({ ...p, reason: "" })); }} placeholder="e.g., Post-root canal review" />
                     {fieldErrors.reason && <span className="erp-field-error">{fieldErrors.reason}</span>}
                   </div>
                   {editingId && (
                     <div className="erp-field">
                       <label>Status</label>
-                      <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
+                      <select value={form.status} aria-invalid={!!fieldErrors.status} onChange={(e) => { setForm({ ...form, status: e.target.value }); setFieldErrors((p) => ({ ...p, status: "" })); }}>
                         <option value="SCHEDULED">Scheduled</option>
                         <option value="COMPLETED">Completed</option>
                         <option value="CANCELLED">Cancelled</option>
                       </select>
+                      {fieldErrors.status && <span className="erp-field-error">{fieldErrors.status}</span>}
                     </div>
                   )}
                   <div className="erp-field erp-field-full">
                     <label>Clinical Notes</label>
-                    <textarea rows="3" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Instructions or observations..." />
+                    <textarea rows="3" value={form.notes} aria-invalid={!!fieldErrors.notes} onChange={(e) => { setForm({ ...form, notes: e.target.value }); setFieldErrors((p) => ({ ...p, notes: "" })); }} placeholder="Instructions or observations..." />
+                    {fieldErrors.notes && <span className="erp-field-error">{fieldErrors.notes}</span>}
                   </div>
                 </div>
               </div>

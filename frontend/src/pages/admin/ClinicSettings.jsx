@@ -56,8 +56,13 @@ function ClinicSettings() {
     e.preventDefault();
     const errs = {};
     if (!form.clinicName.trim()) errs.clinicName = "Clinic name is required";
+    if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) errs.email = "Enter a valid email address";
     if (!form.currencyCode.trim()) errs.currencyCode = "Currency code is required";
     if (!form.currencySymbol.trim()) errs.currencySymbol = "Currency symbol is required";
+    const tax = Number(form.defaultTaxRate);
+    if (Number.isNaN(tax) || tax < 0 || tax > 100) errs.defaultTaxRate = "Tax rate must be between 0 and 100";
+    const slot = Number(form.appointmentSlotMinutes);
+    if (!Number.isInteger(slot) || slot < 10 || slot > 120) errs.appointmentSlotMinutes = "Slot duration must be between 10 and 120 minutes";
     if (Object.keys(errs).length) { setFieldErrors(errs); return; }
 
     setSaving(true);
@@ -104,47 +109,52 @@ function ClinicSettings() {
         {loading ? (
           <div className="erp-empty">Loading clinic settings...</div>
         ) : (
-          <form onSubmit={handleSave} style={{ padding: 24 }}>
+          <form noValidate onSubmit={handleSave} style={{ padding: 24 }}>
             <div className="erp-form-grid">
               <div className="erp-field">
                 <label>Clinic Name *</label>
-                <input value={form.clinicName} onChange={(e) => setForm({ ...form, clinicName: e.target.value })} />
+                <input value={form.clinicName} aria-invalid={!!fieldErrors.clinicName} onChange={(e) => { setForm({ ...form, clinicName: e.target.value }); setFieldErrors((p) => ({ ...p, clinicName: "" })); }} />
                 {fieldErrors.clinicName && <span className="erp-field-error">{fieldErrors.clinicName}</span>}
               </div>
               <div className="erp-field">
                 <label>Tagline</label>
-                <input value={form.tagline} onChange={(e) => setForm({ ...form, tagline: e.target.value })} />
+                <input value={form.tagline} aria-invalid={!!fieldErrors.tagline} onChange={(e) => { setForm({ ...form, tagline: e.target.value }); setFieldErrors((p) => ({ ...p, tagline: "" })); }} />
+                {fieldErrors.tagline && <span className="erp-field-error">{fieldErrors.tagline}</span>}
               </div>
               <div className="erp-field">
                 <label>Phone</label>
-                <input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+                <input value={form.phone} aria-invalid={!!fieldErrors.phone} onChange={(e) => { setForm({ ...form, phone: e.target.value }); setFieldErrors((p) => ({ ...p, phone: "" })); }} />
+                {fieldErrors.phone && <span className="erp-field-error">{fieldErrors.phone}</span>}
               </div>
               <div className="erp-field">
                 <label>Email</label>
-                <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+                <input type="email" value={form.email} aria-invalid={!!fieldErrors.email} onChange={(e) => { setForm({ ...form, email: e.target.value }); setFieldErrors((p) => ({ ...p, email: "" })); }} />
                 {fieldErrors.email && <span className="erp-field-error">{fieldErrors.email}</span>}
               </div>
               <div className="erp-field erp-field-full">
                 <label>Clinic Address</label>
-                <textarea rows="2" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
+                <textarea rows="2" value={form.address} aria-invalid={!!fieldErrors.address} onChange={(e) => { setForm({ ...form, address: e.target.value }); setFieldErrors((p) => ({ ...p, address: "" })); }} />
+                {fieldErrors.address && <span className="erp-field-error">{fieldErrors.address}</span>}
               </div>
               <div className="erp-field">
                 <label>Currency Code *</label>
-                <input value={form.currencyCode} onChange={(e) => setForm({ ...form, currencyCode: e.target.value })} />
+                <input value={form.currencyCode} aria-invalid={!!fieldErrors.currencyCode} onChange={(e) => { setForm({ ...form, currencyCode: e.target.value }); setFieldErrors((p) => ({ ...p, currencyCode: "" })); }} />
                 {fieldErrors.currencyCode && <span className="erp-field-error">{fieldErrors.currencyCode}</span>}
               </div>
               <div className="erp-field">
                 <label>Currency Symbol *</label>
-                <input value={form.currencySymbol} onChange={(e) => setForm({ ...form, currencySymbol: e.target.value })} />
+                <input value={form.currencySymbol} aria-invalid={!!fieldErrors.currencySymbol} onChange={(e) => { setForm({ ...form, currencySymbol: e.target.value }); setFieldErrors((p) => ({ ...p, currencySymbol: "" })); }} />
                 {fieldErrors.currencySymbol && <span className="erp-field-error">{fieldErrors.currencySymbol}</span>}
               </div>
               <div className="erp-field">
                 <label>Default Tax Rate (%)</label>
-                <input type="number" step="0.01" min="0" max="100" value={form.defaultTaxRate} onChange={(e) => setForm({ ...form, defaultTaxRate: e.target.value })} />
+                <input type="number" step="0.01" min="0" max="100" value={form.defaultTaxRate} aria-invalid={!!fieldErrors.defaultTaxRate} onChange={(e) => { setForm({ ...form, defaultTaxRate: e.target.value }); setFieldErrors((p) => ({ ...p, defaultTaxRate: "" })); }} />
+                {fieldErrors.defaultTaxRate && <span className="erp-field-error">{fieldErrors.defaultTaxRate}</span>}
               </div>
               <div className="erp-field">
                 <label>Appointment Slot Duration (minutes)</label>
-                <input type="number" min="10" max="120" value={form.appointmentSlotMinutes} onChange={(e) => setForm({ ...form, appointmentSlotMinutes: e.target.value })} />
+                <input type="number" min="10" max="120" value={form.appointmentSlotMinutes} aria-invalid={!!fieldErrors.appointmentSlotMinutes} onChange={(e) => { setForm({ ...form, appointmentSlotMinutes: e.target.value }); setFieldErrors((p) => ({ ...p, appointmentSlotMinutes: "" })); }} />
+                {fieldErrors.appointmentSlotMinutes && <span className="erp-field-error">{fieldErrors.appointmentSlotMinutes}</span>}
               </div>
             </div>
             <div style={{ marginTop: 20, display: "flex", justifyContent: "flex-end" }}>

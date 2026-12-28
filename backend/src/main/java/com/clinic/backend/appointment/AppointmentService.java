@@ -110,7 +110,7 @@ public class AppointmentService {
         if (r.appointmentDate().isBefore(clinicDate)
                 || (r.appointmentDate().isEqual(clinicDate) && !r.appointmentTime().isAfter(clinicTime))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Please select a future appointment date and start time (India time)");
+                    "Please select a future appointment date and appointment time (India time)");
         }
     }
 

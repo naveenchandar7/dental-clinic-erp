@@ -278,12 +278,12 @@ function PaymentManagement() {
               </div>
               <button className="erp-modal-close" onClick={() => setModalOpen(false)}><X size={20} /></button>
             </header>
-            <form onSubmit={handleRecord}>
+            <form noValidate onSubmit={handleRecord}>
               <div className="erp-modal-body">
                 <div className="erp-form-grid">
                   <div className="erp-field erp-field-full">
                     <label>Select Open Bill *</label>
-                    <select value={form.billNumber} onChange={(e) => handleBillSelect(e.target.value)}>
+                    <select value={form.billNumber} aria-invalid={!!fieldErrors.billNumber} onChange={(e) => { handleBillSelect(e.target.value); setFieldErrors((p) => ({ ...p, billNumber: "", amount: "" })); }}>
                       <option value="">Select unpaid or partially paid bill</option>
                       {openBills.map((b) => (
                         <option key={b.billNumber} value={b.billNumber}>
@@ -300,30 +300,33 @@ function PaymentManagement() {
                   )}
                   <div className="erp-field">
                     <label>Payment Date *</label>
-                    <input type="date" value={form.paymentDate} onChange={(e) => setForm({ ...form, paymentDate: e.target.value })} />
+                    <input type="date" value={form.paymentDate} aria-invalid={!!fieldErrors.paymentDate} onChange={(e) => { setForm({ ...form, paymentDate: e.target.value }); setFieldErrors((p) => ({ ...p, paymentDate: "" })); }} />
                     {fieldErrors.paymentDate && <span className="erp-field-error">{fieldErrors.paymentDate}</span>}
                   </div>
                   <div className="erp-field">
                     <label>Amount (₹) *</label>
-                    <input type="number" step="0.01" min="0.01" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
+                    <input type="number" step="0.01" min="0.01" value={form.amount} aria-invalid={!!fieldErrors.amount} onChange={(e) => { setForm({ ...form, amount: e.target.value }); setFieldErrors((p) => ({ ...p, amount: "" })); }} />
                     {fieldErrors.amount && <span className="erp-field-error">{fieldErrors.amount}</span>}
                   </div>
                   <div className="erp-field">
                     <label>Payment Method *</label>
-                    <select value={form.paymentMethod} onChange={(e) => setForm({ ...form, paymentMethod: e.target.value })}>
+                    <select value={form.paymentMethod} aria-invalid={!!fieldErrors.paymentMethod} onChange={(e) => { setForm({ ...form, paymentMethod: e.target.value }); setFieldErrors((p) => ({ ...p, paymentMethod: "" })); }}>
                       <option value="CASH">Cash</option>
                       <option value="UPI">UPI</option>
                       <option value="CARD">Card</option>
                       <option value="BANK_TRANSFER">Bank Transfer</option>
                     </select>
+                    {fieldErrors.paymentMethod && <span className="erp-field-error">{fieldErrors.paymentMethod}</span>}
                   </div>
                   <div className="erp-field">
                     <label>Reference Number</label>
-                    <input value={form.referenceNumber} onChange={(e) => setForm({ ...form, referenceNumber: e.target.value })} placeholder="Transaction / UPI ref" />
+                    <input value={form.referenceNumber} aria-invalid={!!fieldErrors.referenceNumber} onChange={(e) => { setForm({ ...form, referenceNumber: e.target.value }); setFieldErrors((p) => ({ ...p, referenceNumber: "" })); }} placeholder="Transaction / UPI ref" />
+                    {fieldErrors.referenceNumber && <span className="erp-field-error">{fieldErrors.referenceNumber}</span>}
                   </div>
                   <div className="erp-field erp-field-full">
                     <label>Notes</label>
-                    <input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Optional notes" />
+                    <input value={form.notes} aria-invalid={!!fieldErrors.notes} onChange={(e) => { setForm({ ...form, notes: e.target.value }); setFieldErrors((p) => ({ ...p, notes: "" })); }} placeholder="Optional notes" />
+                    {fieldErrors.notes && <span className="erp-field-error">{fieldErrors.notes}</span>}
                   </div>
                 </div>
               </div>

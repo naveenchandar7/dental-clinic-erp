@@ -50,6 +50,14 @@ const dashboardContent = {
   }
 };
 
+function formatTime12Hour(value) {
+  if (!value) return "";
+  const [hour, minute] = value.split(":").map(Number);
+  if (!Number.isFinite(hour) || !Number.isFinite(minute)) return value;
+  const suffix = hour >= 12 ? "PM" : "AM";
+  return `${hour % 12 || 12}:${String(minute).padStart(2, "0")} ${suffix}`;
+}
+
 function formatStatValue(stat) {
   if (stat.isCurrency) {
     return `₹${Number(stat.value || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -153,7 +161,7 @@ function DashboardHome() {
                 <tbody>
                   {data.upcomingAppointments.map((a) => (
                     <tr key={a.appointmentId} style={{ borderBottom: "1px solid #f4f7f9" }}>
-                      <td style={{ padding: "9px 10px" }}><strong>{a.appointmentDate}</strong> {a.startTime?.slice(0, 5)}</td>
+                      <td style={{ padding: "9px 10px" }}><strong>{a.appointmentDate}</strong> {formatTime12Hour(a.appointmentTime)}</td>
                       <td style={{ padding: "9px 10px" }}>{a.patientName}</td>
                       <td style={{ padding: "9px 10px" }}>{a.doctorName}</td>
                       <td style={{ padding: "9px 10px" }}>{a.status}</td>

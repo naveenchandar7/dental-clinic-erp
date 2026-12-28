@@ -457,7 +457,7 @@ function BillingManagement() {
               </div>
               <button className="erp-modal-close" onClick={() => setFormOpen(false)}><X size={20} /></button>
             </header>
-            <form onSubmit={handleSaveBill}>
+            <form noValidate onSubmit={handleSaveBill}>
               <div className="erp-modal-body">
                 <div className="erp-form-grid">
                   <div className="erp-field">
@@ -660,35 +660,38 @@ function BillingManagement() {
               </div>
               <button className="erp-modal-close" onClick={() => setPayOpen(false)}><X size={20} /></button>
             </header>
-            <form onSubmit={handleRecordPayment}>
+            <form noValidate onSubmit={handleRecordPayment}>
               <div className="erp-modal-body">
                 <div className="erp-form-grid">
                   <div className="erp-field">
                     <label>Payment Date *</label>
-                    <input type="date" value={payForm.paymentDate} onChange={(e) => setPayForm({ ...payForm, paymentDate: e.target.value })} />
+                    <input type="date" value={payForm.paymentDate} aria-invalid={!!payErrors.paymentDate} onChange={(e) => { setPayForm({ ...payForm, paymentDate: e.target.value }); setPayErrors((p) => ({ ...p, paymentDate: "" })); }} />
                     {payErrors.paymentDate && <span className="erp-field-error">{payErrors.paymentDate}</span>}
                   </div>
                   <div className="erp-field">
                     <label>Amount (₹) *</label>
-                    <input type="number" step="0.01" min="0.01" value={payForm.amount} onChange={(e) => setPayForm({ ...payForm, amount: e.target.value })} />
+                    <input type="number" step="0.01" min="0.01" value={payForm.amount} aria-invalid={!!payErrors.amount} onChange={(e) => { setPayForm({ ...payForm, amount: e.target.value }); setPayErrors((p) => ({ ...p, amount: "" })); }} />
                     {payErrors.amount && <span className="erp-field-error">{payErrors.amount}</span>}
                   </div>
                   <div className="erp-field">
                     <label>Method *</label>
-                    <select value={payForm.paymentMethod} onChange={(e) => setPayForm({ ...payForm, paymentMethod: e.target.value })}>
+                    <select value={payForm.paymentMethod} aria-invalid={!!payErrors.paymentMethod} onChange={(e) => { setPayForm({ ...payForm, paymentMethod: e.target.value }); setPayErrors((p) => ({ ...p, paymentMethod: "" })); }}>
                       <option value="CASH">Cash</option>
                       <option value="UPI">UPI</option>
                       <option value="CARD">Card</option>
                       <option value="BANK_TRANSFER">Bank Transfer</option>
                     </select>
+                    {payErrors.paymentMethod && <span className="erp-field-error">{payErrors.paymentMethod}</span>}
                   </div>
                   <div className="erp-field">
                     <label>Reference Number</label>
-                    <input value={payForm.referenceNumber} onChange={(e) => setPayForm({ ...payForm, referenceNumber: e.target.value })} placeholder="UPI/Txn/Cheque ref" />
+                    <input value={payForm.referenceNumber} aria-invalid={!!payErrors.referenceNumber} onChange={(e) => { setPayForm({ ...payForm, referenceNumber: e.target.value }); setPayErrors((p) => ({ ...p, referenceNumber: "" })); }} placeholder="UPI/Txn/Cheque ref" />
+                    {payErrors.referenceNumber && <span className="erp-field-error">{payErrors.referenceNumber}</span>}
                   </div>
                   <div className="erp-field erp-field-full">
                     <label>Notes</label>
-                    <input value={payForm.notes} onChange={(e) => setPayForm({ ...payForm, notes: e.target.value })} placeholder="Optional payment note" />
+                    <input value={payForm.notes} aria-invalid={!!payErrors.notes} onChange={(e) => { setPayForm({ ...payForm, notes: e.target.value }); setPayErrors((p) => ({ ...p, notes: "" })); }} placeholder="Optional payment note" />
+                    {payErrors.notes && <span className="erp-field-error">{payErrors.notes}</span>}
                   </div>
                 </div>
               </div>

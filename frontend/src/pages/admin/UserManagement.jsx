@@ -244,30 +244,31 @@ function UserManagement() {
               <div><p className="erp-eyebrow">NEW USER</p><h2>Create System User</h2></div>
               <button className="erp-modal-close" onClick={() => setCreateOpen(false)}><X size={20} /></button>
             </header>
-            <form onSubmit={handleCreate}>
+            <form noValidate onSubmit={handleCreate}>
               <div className="erp-modal-body">
                 <div className="erp-form-grid">
                   <div className="erp-field">
                     <label>Full Name *</label>
-                    <input value={createForm.fullName} onChange={(e) => setCreateForm({ ...createForm, fullName: e.target.value })} />
+                    <input value={createForm.fullName} aria-invalid={!!fieldErrors.fullName} onChange={(e) => { setCreateForm({ ...createForm, fullName: e.target.value }); setFieldErrors((p) => ({ ...p, fullName: "" })); }} />
                     {fieldErrors.fullName && <span className="erp-field-error">{fieldErrors.fullName}</span>}
                   </div>
                   <div className="erp-field">
                     <label>Username / Email *</label>
-                    <input value={createForm.username} onChange={(e) => setCreateForm({ ...createForm, username: e.target.value })} />
+                    <input value={createForm.username} aria-invalid={!!fieldErrors.username} onChange={(e) => { setCreateForm({ ...createForm, username: e.target.value }); setFieldErrors((p) => ({ ...p, username: "" })); }} />
                     {fieldErrors.username && <span className="erp-field-error">{fieldErrors.username}</span>}
                   </div>
                   <div className="erp-field">
                     <label>Password *</label>
-                    <input type="password" value={createForm.password} onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })} />
+                    <input type="password" value={createForm.password} aria-invalid={!!fieldErrors.password} onChange={(e) => { setCreateForm({ ...createForm, password: e.target.value }); setFieldErrors((p) => ({ ...p, password: "" })); }} />
                     {fieldErrors.password && <span className="erp-field-error">{fieldErrors.password}</span>}
                   </div>
                   <div className="erp-field">
                     <label>Role *</label>
-                    <select value={createForm.role} onChange={(e) => setCreateForm({ ...createForm, role: e.target.value })}>
+                    <select value={createForm.role} aria-invalid={!!fieldErrors.role} onChange={(e) => { setCreateForm({ ...createForm, role: e.target.value }); setFieldErrors((p) => ({ ...p, role: "" })); }}>
                       <option value="RECEPTIONIST">Receptionist</option>
                       <option value="ADMIN">Admin</option>
                     </select>
+                    {fieldErrors.role && <span className="erp-field-error">{fieldErrors.role}</span>}
                   </div>
                 </div>
                 <p style={{ marginTop: 12, fontSize: 12, color: "#78899a" }}>
@@ -290,12 +291,12 @@ function UserManagement() {
               <div><p className="erp-eyebrow">EDIT USER</p><h2>{editUser.username}</h2></div>
               <button className="erp-modal-close" onClick={() => setEditUser(null)}><X size={20} /></button>
             </header>
-            <form onSubmit={handleUpdate}>
+            <form noValidate onSubmit={handleUpdate}>
               <div className="erp-modal-body">
                 <div className="erp-form-grid">
                   <div className="erp-field">
                     <label>Full Name *</label>
-                    <input value={editForm.fullName} onChange={(e) => setEditForm({ ...editForm, fullName: e.target.value })} />
+                    <input value={editForm.fullName} aria-invalid={!!fieldErrors.fullName} onChange={(e) => { setEditForm({ ...editForm, fullName: e.target.value }); setFieldErrors((p) => ({ ...p, fullName: "" })); }} />
                     {fieldErrors.fullName && <span className="erp-field-error">{fieldErrors.fullName}</span>}
                   </div>
                   <div className="erp-field">
@@ -303,12 +304,14 @@ function UserManagement() {
                     <select
                       value={editForm.role}
                       disabled={Boolean(editUser.linkedDoctorId)}
-                      onChange={(e) => setEditForm({ ...editForm, role: e.target.value })}
+                      aria-invalid={!!fieldErrors.role}
+                      onChange={(e) => { setEditForm({ ...editForm, role: e.target.value }); setFieldErrors((p) => ({ ...p, role: "" })); }}
                     >
                       <option value="ADMIN">Admin</option>
                       <option value="RECEPTIONIST">Receptionist</option>
                       {editUser.linkedDoctorId && <option value="DOCTOR">Doctor</option>}
                     </select>
+                    {fieldErrors.role && <span className="erp-field-error">{fieldErrors.role}</span>}
                   </div>
                 </div>
               </div>
@@ -328,11 +331,11 @@ function UserManagement() {
               <div><p className="erp-eyebrow">SECURITY</p><h2>Reset Password for {resetUser.username}</h2></div>
               <button className="erp-modal-close" onClick={() => setResetUser(null)}><X size={20} /></button>
             </header>
-            <form onSubmit={handleResetPassword}>
+            <form noValidate onSubmit={handleResetPassword}>
               <div className="erp-modal-body">
                 <div className="erp-field">
                   <label>New Password (min 8 characters) *</label>
-                  <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+                  <input type="password" value={newPassword} aria-invalid={!!fieldErrors.newPassword} onChange={(e) => { setNewPassword(e.target.value); setFieldErrors((p) => ({ ...p, newPassword: "" })); }} />
                   {fieldErrors.newPassword && <span className="erp-field-error">{fieldErrors.newPassword}</span>}
                 </div>
               </div>

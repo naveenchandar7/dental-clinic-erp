@@ -54,7 +54,7 @@ public class BillService {
     }
 
     @Transactional
-    public BillResponse create(BillRequest request) {
+    public BillResponse create(BillRequest request, String actor) {
         Patient patient = activePatient(request.patientId());
         ComputedTotals totals = computeTotals(request, patient);
         String billNumber = "INV-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
@@ -71,13 +71,13 @@ public class BillService {
         );
         totals.items().forEach(bill::addItem);
         Bill saved = bills.save(bill);
-        auditLogService.log("SYSTEM", null, "CREATE", "BILLING", saved.getBillNumber(),
+        auditLogService.log(actor, null, "CREATE", "BILLING", saved.getBillNumber(),
             "Created bill for patient " + patient.getPatientId() + " total=" + saved.getTotalAmount());
         return BillResponse.from(saved);
     }
 
     @Transactional
-    public BillResponse update(String billNumber, BillRequest request) {
+    public BillResponse update(String billNumber, BillRequest request, String actor) {
         Bill bill = getBill(billNumber);
         if (bill.getStatus() == BillStatus.CANCELLED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Cancelled bills cannot be modified");
@@ -101,13 +101,13 @@ public class BillService {
         bill.clearItems();
         totals.items().forEach(bill::addItem);
         Bill saved = bills.save(bill);
-        auditLogService.log("SYSTEM", null, "UPDATE", "BILLING", saved.getBillNumber(),
+        auditLogService.log(actor, null, "UPDATE", "BILLING", saved.getBillNumber(),
             "Updated bill total=" + saved.getTotalAmount());
         return BillResponse.from(saved);
     }
 
     @Transactional
-    public BillResponse cancel(String billNumber) {
+    public BillResponse cancel(String billNumber, String actor) {
         Bill bill = getBill(billNumber);
         if (bill.getStatus() == BillStatus.CANCELLED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Bill is already cancelled");
@@ -117,7 +117,7 @@ public class BillService {
         }
         bill.cancel();
         Bill saved = bills.save(bill);
-        auditLogService.log("SYSTEM", null, "CANCEL", "BILLING", saved.getBillNumber(), "Cancelled bill");
+        auditLogService.log(actor, null, "CANCEL", "BILLING", saved.getBillNumber(), "Cancelled bill");
         return BillResponse.from(saved);
     }
 

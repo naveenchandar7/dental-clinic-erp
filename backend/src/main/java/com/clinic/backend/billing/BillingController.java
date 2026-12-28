@@ -7,6 +7,7 @@ import com.clinic.backend.treatment.dto.TreatmentResponse;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -39,18 +40,18 @@ public class BillingController {
 
     @PostMapping("/bills")
     @ResponseStatus(HttpStatus.CREATED)
-    public BillResponse createBill(@Valid @RequestBody BillRequest request) {
-        return billService.create(request);
+    public BillResponse createBill(@Valid @RequestBody BillRequest request, Authentication authentication) {
+        return billService.create(request, authentication != null ? authentication.getName() : "SYSTEM");
     }
 
     @PutMapping("/bills/{billNumber}")
-    public BillResponse updateBill(@PathVariable String billNumber, @Valid @RequestBody BillRequest request) {
-        return billService.update(billNumber, request);
+    public BillResponse updateBill(@PathVariable String billNumber, @Valid @RequestBody BillRequest request, Authentication authentication) {
+        return billService.update(billNumber, request, authentication != null ? authentication.getName() : "SYSTEM");
     }
 
     @PatchMapping("/bills/{billNumber}/cancel")
-    public BillResponse cancelBill(@PathVariable String billNumber) {
-        return billService.cancel(billNumber);
+    public BillResponse cancelBill(@PathVariable String billNumber, Authentication authentication) {
+        return billService.cancel(billNumber, authentication != null ? authentication.getName() : "SYSTEM");
     }
 
     @GetMapping("/treatments")

@@ -191,7 +191,7 @@ function PatientManagement() {
             <div><p className="patient-eyebrow">PATIENT PROFILE</p><h2 id="patient-form-title">{editing ? "Edit Patient" : "Register New Patient"}</h2><p>Enter the patient's personal and medical information.</p></div>
             <button className="patient-close" type="button" onClick={closeForm} aria-label="Close"><X size={18} /></button>
           </div>
-          <form onSubmit={handleSubmit}>
+          <form noValidate onSubmit={handleSubmit}>
             <div className="patient-form-section"><h3><UserRound size={16} /> Personal Information</h3>
               <div className="patient-form-grid">
                 <label>Full Name *<input name="fullName" required maxLength="120" value={form.fullName} onChange={updateField} placeholder="Patient full name" aria-invalid={!!fieldErrors.fullName} />{fieldErrors.fullName && <small className="patient-field-error">{fieldErrors.fullName}</small>}</label>
@@ -200,13 +200,13 @@ function PatientManagement() {
                 <label>Phone Number *<input name="phone" required type="tel" minLength="10" maxLength="20" value={form.phone} onChange={updateField} placeholder="10-digit phone number" aria-invalid={!!fieldErrors.phone} />{fieldErrors.phone && <small className="patient-field-error">{fieldErrors.phone}</small>}</label>
                 <label>Email Address<input name="email" type="email" maxLength="254" value={form.email} onChange={updateField} placeholder="patient@example.com" aria-invalid={!!fieldErrors.email} />{fieldErrors.email && <small className="patient-field-error">{fieldErrors.email}</small>}</label>
                 <label>Blood Group<select name="bloodGroup" value={form.bloodGroup} onChange={updateField} aria-invalid={!!fieldErrors.bloodGroup}><option value="">Not known</option>{["A+","A-","B+","B-","AB+","AB-","O+","O-"].map((group) => <option key={group}>{group}</option>)}</select>{fieldErrors.bloodGroup && <small className="patient-field-error">{fieldErrors.bloodGroup}</small>}</label>
-                <label className="patient-full-field">Address<textarea name="address" rows="2" maxLength="500" value={form.address} onChange={updateField} placeholder="Patient address" /></label>
+                <label className="patient-full-field">Address<textarea name="address" rows="2" maxLength="500" value={form.address} onChange={updateField} placeholder="Patient address" aria-invalid={!!fieldErrors.address} />{fieldErrors.address && <small className="patient-field-error">{fieldErrors.address}</small>}</label>
               </div>
             </div>
             {(!receptionistEditing) && <div className="patient-form-section"><h3><HeartPulse size={16} /> Medical Information</h3>
               <div className="patient-form-grid">
-                <label className="patient-full-field">Known Allergies<textarea name="allergies" rows="2" maxLength="1000" value={form.allergies} onChange={updateField} placeholder="Mention known allergies, or write None / Not known" /></label>
-                <label className="patient-full-field">Existing Medical Conditions<textarea name="medicalConditions" rows="2" maxLength="1500" value={form.medicalConditions} onChange={updateField} placeholder="Mention existing conditions, or write None / Not known" /></label>
+                <label className="patient-full-field">Known Allergies<textarea name="allergies" rows="2" maxLength="1000" value={form.allergies} onChange={updateField} placeholder="Mention known allergies, or write None / Not known" aria-invalid={!!fieldErrors.allergies} />{fieldErrors.allergies && <small className="patient-field-error">{fieldErrors.allergies}</small>}</label>
+                <label className="patient-full-field">Existing Medical Conditions<textarea name="medicalConditions" rows="2" maxLength="1500" value={form.medicalConditions} onChange={updateField} placeholder="Mention existing conditions, or write None / Not known" aria-invalid={!!fieldErrors.medicalConditions} />{fieldErrors.medicalConditions && <small className="patient-field-error">{fieldErrors.medicalConditions}</small>}</label>
               </div>
               <p className="patient-note">Record only information provided or confirmed by the patient. The doctor can review these details during consultation.</p>
             </div>}
