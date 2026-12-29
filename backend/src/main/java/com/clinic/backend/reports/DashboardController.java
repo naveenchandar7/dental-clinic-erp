@@ -92,12 +92,14 @@ public class DashboardController {
     public Map<String, Object> receptionDashboard() {
         LocalDate today = LocalDate.now();
         List<Appointment> allAppts = appointments.findAll();
-        long todayAppts = allAppts.stream().filter(a -> a.getAppointmentDate().equals(today)).count();
-        long scheduledToday = allAppts.stream()
-            .filter(a -> a.getAppointmentDate().equals(today) && a.getStatus() == AppointmentStatus.SCHEDULED)
+        long waitingToday = allAppts.stream()
+            .filter(a -> a.getAppointmentDate().equals(today) && a.getStatus() == AppointmentStatus.CHECKED_IN)
             .count();
-        long activePatients = patients.findAll().stream()
-            .filter(p -> "Active".equalsIgnoreCase(p.getStatus()))
+        long inChairToday = allAppts.stream()
+            .filter(a -> a.getAppointmentDate().equals(today) && a.getStatus() == AppointmentStatus.IN_CONSULTATION)
+            .count();
+        long completedToday = allAppts.stream()
+            .filter(a -> a.getAppointmentDate().equals(today) && a.getStatus() == AppointmentStatus.COMPLETED)
             .count();
         BigDecimal paymentsToday = payments.findAllByOrderByPaymentDateDescIdDesc().stream()
             .filter(p -> p.getPaymentDate().equals(today))
@@ -105,9 +107,9 @@ public class DashboardController {
             .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         List<AppointmentResponse> todayQueue = allAppts.stream()
-            .filter(a -> a.getAppointmentDate().equals(today))
+            .filter(a -> a.getAppointmentDate().equals(today) && a.getStatus() != AppointmentStatus.CANCELLED)
             .sorted(Comparator.comparing(Appointment::getStartTime))
-            .limit(6)
+            .limit(15)
             .map(AppointmentResponse::from)
             .toList();
 
@@ -119,9 +121,9 @@ public class DashboardController {
 
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("stats", List.of(
-            Map.of("label", "Today's Appointments", "value", todayAppts, "subtitle", "Visits scheduled for today", "icon", "appointments"),
-            Map.of("label", "Scheduled Queue", "value", scheduledToday, "subtitle", "Patients awaiting consultation", "icon", "pending"),
-            Map.of("label", "Active Patients", "value", activePatients, "subtitle", "Registered active patients", "icon", "patients"),
+            Map.of("label", "Waiting / Checked-In", "value", waitingToday, "subtitle", "Patients waiting for doctor", "icon", "pending"),
+            Map.of("label", "In Consultation", "value", inChairToday, "subtitle", "Currently with doctor", "icon", "appointments"),
+            Map.of("label", "Completed Today", "value", completedToday, "subtitle", "Ready for billing / next visit", "icon", "completed"),
             Map.of("label", "Payments Collected", "value", paymentsToday, "isCurrency", true, "subtitle", "Payments received today", "icon", "revenue")
         ));
         res.put("upcomingAppointments", todayQueue);
@@ -138,23 +140,23 @@ public class DashboardController {
             .filter(a -> a.getDoctor().getEmail().equalsIgnoreCase(email))
             .toList();
 
-        long todayVisits = myAppts.stream().filter(a -> a.getAppointmentDate().equals(today)).count();
+        long waitingForMe = myAppts.stream().filter(a -> a.getAppointmentDate().equals(today) && a.getStatus() == AppointmentStatus.CHECKED_IN).count();
         long scheduledToday = myAppts.stream().filter(a -> a.getAppointmentDate().equals(today) && a.getStatus() == AppointmentStatus.SCHEDULED).count();
         long completedToday = myAppts.stream().filter(a -> a.getAppointmentDate().equals(today) && a.getStatus() == AppointmentStatus.COMPLETED).count();
         long myTreatments = treatments.findByDoctor_EmailIgnoreCaseOrderByTreatmentDateDescIdDesc(email).size();
 
         List<AppointmentResponse> upcoming = myAppts.stream()
-            .filter(a -> !a.getAppointmentDate().isBefore(today) && a.getStatus() != AppointmentStatus.CANCELLED)
+            .filter(a -> !a.getAppointmentDate().isBefore(today) && a.getStatus() != AppointmentStatus.CANCELLED && a.getStatus() != AppointmentStatus.NO_SHOW)
             .sorted(Comparator.comparing(Appointment::getAppointmentDate).thenComparing(Appointment::getStartTime))
-            .limit(6)
+            .limit(10)
             .map(AppointmentResponse::from)
             .toList();
 
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("stats", List.of(
-            Map.of("label", "Today's Appointments", "value", todayVisits, "subtitle", "Your scheduled visits", "icon", "appointments"),
-            Map.of("label", "Upcoming Today", "value", scheduledToday, "subtitle", "Scheduled visits remaining today", "icon", "pending"),
-            Map.of("label", "Completed Visits", "value", completedToday, "subtitle", "Consultations completed today", "icon", "completed"),
+            Map.of("label", "Waiting for You", "value", waitingForMe, "subtitle", "Checked-in patients ready now", "icon", "pending"),
+            Map.of("label", "Scheduled Today", "value", scheduledToday, "subtitle", "Upcoming visits today", "icon", "appointments"),
+            Map.of("label", "Completed Today", "value", completedToday, "subtitle", "Consultations finished today", "icon", "completed"),
             Map.of("label", "Treatment Records", "value", myTreatments, "subtitle", "Total procedures recorded", "icon", "records")
         ));
         res.put("upcomingAppointments", upcoming);

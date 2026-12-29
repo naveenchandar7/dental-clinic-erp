@@ -33,8 +33,7 @@ const menus = {
     ]},
     { section: "FINANCE", items: [
       { label: "Billing & Invoices", path: "/admin/billing", icon: "billing" },
-      { label: "Payment History", path: "/admin/payments", icon: "payments" },
-      { label: "Outstanding Payments", path: "/admin/outstanding", icon: "outstanding" }
+      { label: "Payment History", path: "/admin/payments", icon: "payments" }
     ]},
     { section: "ADMINISTRATION", items: [
       { label: "Reports & Analytics", path: "/admin/reports", icon: "reports" },

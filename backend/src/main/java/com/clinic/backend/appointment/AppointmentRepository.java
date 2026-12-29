@@ -14,6 +14,8 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
 
     List<Appointment> findByDoctor_EmailIgnoreCaseOrderByAppointmentDateDescStartTimeDesc(String email);
 
+    List<Appointment> findByPatient_PatientIdOrderByAppointmentDateDescStartTimeDesc(String patientId);
+
     boolean existsByDoctor_DoctorIdAndAppointmentDateAndStatusNotAndStartTime(
             String doctorId, LocalDate date, AppointmentStatus excludedStatus, LocalTime appointmentTime);
 

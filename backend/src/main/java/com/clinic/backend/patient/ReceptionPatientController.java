@@ -22,6 +22,11 @@ public class ReceptionPatientController {
         return patientService.findByPatientId(patientId);
     }
 
+    @GetMapping("/{patientId}/history")
+    public com.clinic.backend.patient.dto.PatientHistoryResponse getPatientHistory(@PathVariable String patientId) {
+        return patientService.getHistory(patientId, false);
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public PatientResponse createPatient(@Valid @RequestBody PatientRequest request) {

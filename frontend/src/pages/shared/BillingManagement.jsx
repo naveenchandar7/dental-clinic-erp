@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   ReceiptText, Plus, Search, Eye, Pencil, Ban, X, IndianRupee, CheckCircle2, Clock3, CreditCard
 } from "lucide-react";
@@ -9,6 +10,28 @@ import "./ErpModule.css";
 const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
 const emptyItem = () => ({ treatmentId: "", description: "", quantity: 1, unitPrice: "" });
+
+const DENTAL_SERVICE_PRESETS = [
+  { label: "Consultation Fee", price: 300 },
+  { label: "Scaling / Cleaning", price: 1000 },
+  { label: "Tooth Filling", price: 1200 },
+  { label: "Extraction", price: 800 },
+  { label: "Root Canal (RCT)", price: 4500 },
+  { label: "Crown / Cap", price: 5000 },
+  { label: "Dental X-Ray", price: 400 },
+];
+
+function matchPresetPrice(procedureName) {
+  const text = (procedureName || "").toLowerCase();
+  if (text.includes("consult")) return 300;
+  if (text.includes("scal") || text.includes("clean")) return 1000;
+  if (text.includes("fill")) return 1200;
+  if (text.includes("extract")) return 800;
+  if (text.includes("root") || text.includes("rct")) return 4500;
+  if (text.includes("crown") || text.includes("cap")) return 5000;
+  if (text.includes("x-ray") || text.includes("xray") || text.includes("rvg")) return 400;
+  return "";
+}
 
 async function apiRequest(path, options = {}) {
   const res = await authenticatedFetch(`${API_URL}${path}`, {
@@ -40,11 +63,14 @@ function formatCurrency(val) {
 
 function BillingManagement() {
   const { auth } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
   const patientEndpoint = auth?.role === "ADMIN" ? "/api/admin/patients" : "/api/reception/patients";
 
   const [bills, setBills] = useState([]);
   const [patients, setPatients] = useState([]);
   const [treatments, setTreatments] = useState([]);
+  const [clinicTaxRate, setClinicTaxRate] = useState(18);
+  const [applyAutoTax, setApplyAutoTax] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -56,7 +82,7 @@ function BillingManagement() {
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingBillNumber, setEditingBillNumber] = useState(null);
-  const [form, setForm] = useState({ patientId: "", billDate: today(), discount: "0", tax: "0", notes: "", items: [emptyItem()] });
+  const [form, setForm] = useState({ patientId: "", billDate: today(), discount: "0", tax: "0", paymentMethod: "CASH", referenceNumber: "", notes: "", items: [emptyItem()] });
   const [fieldErrors, setFieldErrors] = useState({});
   const [saving, setSaving] = useState(false);
 
@@ -67,23 +93,66 @@ function BillingManagement() {
   const [payErrors, setPayErrors] = useState({});
 
   const fetchAll = useCallback(async () => {
-    const [billsData, patientsData, treatmentsData] = await Promise.all([
+    const [billsData, patientsData, treatmentsData, settingsData] = await Promise.all([
       apiRequest("/api/billing/bills"),
       apiRequest(patientEndpoint),
       apiRequest("/api/billing/treatments"),
+      apiRequest("/api/billing/settings").catch(() => ({ defaultTaxRate: 18 })),
     ]);
-    return { billsData, patientsData, treatmentsData };
+    return { billsData, patientsData, treatmentsData, settingsData };
   }, [patientEndpoint]);
 
   useEffect(() => {
     let cancelled = false;
     fetchAll()
-      .then(({ billsData, patientsData, treatmentsData }) => {
+      .then(({ billsData, patientsData, treatmentsData, settingsData }) => {
         if (cancelled) return;
+        const taxRate = Number(settingsData?.defaultTaxRate ?? 18);
+        setClinicTaxRate(taxRate);
         setBills(billsData);
-        setPatients(patientsData.filter((p) => p.status === "Active"));
+        const activePatients = patientsData.filter((p) => p.status === "Active");
+        setPatients(activePatients);
         setTreatments(treatmentsData);
         setLoading(false);
+
+        const prefillPatientId = searchParams.get("patientId");
+        if (prefillPatientId && activePatients.some((p) => p.patientId === prefillPatientId)) {
+          const billedTreatmentIds = new Set(
+            billsData
+              .filter((b) => b.status !== "CANCELLED")
+              .flatMap((b) => (b.items || []).map((it) => it.treatmentId).filter(Boolean))
+          );
+          const unbilledItems = treatmentsData
+            .filter((t) => t.patientId === prefillPatientId && !billedTreatmentIds.has(t.treatmentId))
+            .map((t) => {
+              const rate = Number(t.amount) > 0 ? String(t.amount) : String(matchPresetPrice(t.procedureName));
+              return {
+                treatmentId: t.treatmentId,
+                description: `${t.procedureName}${t.toothNumber ? ` (Tooth ${t.toothNumber})` : ""}`,
+                quantity: 1,
+                unitPrice: rate,
+              };
+            });
+          const prefilledItems = [
+            { treatmentId: "", description: "Consultation Fee", quantity: 1, unitPrice: "300" },
+            ...unbilledItems,
+          ];
+          setEditingBillNumber(null);
+          setApplyAutoTax(taxRate > 0);
+          setForm({
+            patientId: prefillPatientId,
+            billDate: today(),
+            discount: "0",
+            tax: "0",
+            paymentMethod: "CASH",
+            referenceNumber: "",
+            notes: "",
+            items: prefilledItems,
+          });
+          setFieldErrors({});
+          setFormOpen(true);
+          setSearchParams({}, { replace: true });
+        }
       })
       .catch((err) => {
         if (cancelled) return;
@@ -129,11 +198,6 @@ function BillingManagement() {
     return { count: bills.length, totalBilled, totalPaid, totalBalance };
   }, [bills]);
 
-  const patientTreatments = useMemo(
-    () => treatments.filter((t) => t.patientId === form.patientId),
-    [treatments, form.patientId]
-  );
-
   const computedFormTotals = useMemo(() => {
     const subtotal = form.items.reduce((sum, item) => {
       const qty = Math.max(0, Number(item.quantity || 0));
@@ -141,20 +205,42 @@ function BillingManagement() {
       return sum + qty * price;
     }, 0);
     const discount = Math.max(0, Number(form.discount || 0));
-    const tax = Math.max(0, Number(form.tax || 0));
-    const total = Math.max(0, subtotal - discount + tax);
+    const taxable = Math.max(0, subtotal - discount);
+    const tax = applyAutoTax
+      ? Number(((taxable * clinicTaxRate) / 100).toFixed(2))
+      : Math.max(0, Number(form.tax || 0));
+    const total = Math.max(0, taxable + tax);
     return { subtotal, discount, tax, total };
-  }, [form.items, form.discount, form.tax]);
+  }, [form.items, form.discount, form.tax, applyAutoTax, clinicTaxRate]);
 
   const openCreate = () => {
     setEditingBillNumber(null);
-    setForm({ patientId: "", billDate: today(), discount: "0", tax: "0", notes: "", items: [emptyItem()] });
+    setApplyAutoTax(clinicTaxRate > 0);
+    setForm({
+      patientId: "",
+      billDate: today(),
+      discount: "0",
+      tax: "0",
+      paymentMethod: "CASH",
+      referenceNumber: "",
+      notes: "",
+      items: [{ treatmentId: "", description: "Consultation Fee", quantity: 1, unitPrice: "300" }],
+    });
     setFieldErrors({});
     setFormOpen(true);
   };
 
+  const addPresetService = (preset) => {
+    setForm((prev) => {
+      const hasOnlyBlank = prev.items.length === 1 && !prev.items[0].description.trim() && !prev.items[0].unitPrice;
+      const newItem = { treatmentId: "", description: preset.label, quantity: 1, unitPrice: String(preset.price) };
+      return { ...prev, items: hasOnlyBlank ? [newItem] : [...prev.items, newItem] };
+    });
+  };
+
   const openEdit = (bill) => {
     setEditingBillNumber(bill.billNumber);
+    setApplyAutoTax(false);
     setForm({
       patientId: bill.patientId,
       billDate: bill.billDate,
@@ -244,7 +330,7 @@ function BillingManagement() {
         patientId: form.patientId,
         billDate: form.billDate,
         discount: Number(form.discount || 0),
-        tax: Number(form.tax || 0),
+        tax: computedFormTotals.tax,
         notes: form.notes,
         items: form.items.map((it) => ({
           treatmentId: it.treatmentId || null,
@@ -256,12 +342,30 @@ function BillingManagement() {
       if (editingBillNumber) {
         await apiRequest(`/api/billing/bills/${editingBillNumber}`, { method: "PUT", body: JSON.stringify(payload) });
         setSuccess(`Bill ${editingBillNumber} updated successfully.`);
+        setFormOpen(false);
+        await reload();
       } else {
         const created = await apiRequest("/api/billing/bills", { method: "POST", body: JSON.stringify(payload) });
-        setSuccess(`Bill ${created.billNumber} created successfully.`);
+        await apiRequest("/api/billing/payments", {
+          method: "POST",
+          body: JSON.stringify({
+            billNumber: created.billNumber,
+            paymentDate: form.billDate,
+            amount: Number(created.totalAmount),
+            paymentMethod: form.paymentMethod || "CASH",
+            referenceNumber: form.referenceNumber || "",
+            notes: "Paid at billing",
+          }),
+        });
+        setSuccess(`Bill ${created.billNumber} paid & receipt generated!`);
+        setFormOpen(false);
+        const { billsData, patientsData, treatmentsData } = await fetchAll();
+        setBills(billsData);
+        setPatients(patientsData.filter((p) => p.status === "Active"));
+        setTreatments(treatmentsData);
+        const paidBill = billsData.find((b) => b.billNumber === created.billNumber) || created;
+        await openDetails(paidBill);
       }
-      setFormOpen(false);
-      await reload();
     } catch (err) {
       setFieldErrors(err.fieldErrors || {});
       setError(err.message);
@@ -482,84 +586,129 @@ function BillingManagement() {
                 </div>
 
                 <div style={{ marginTop: 18 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-                    <strong style={{ fontSize: 14 }}>Bill Items</strong>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                    <strong style={{ fontSize: 14, color: "#183b5b" }}>Quick Add Clinic Services</strong>
                     <button
                       type="button"
                       className="erp-btn-sm"
                       onClick={() => setForm((prev) => ({ ...prev, items: [...prev.items, emptyItem()] }))}
                     >
-                      <Plus size={14} /> Add Item
+                      <Plus size={14} /> Custom Item
                     </button>
                   </div>
-                  {form.items.map((item, idx) => (
-                    <div key={idx} style={{ display: "grid", gridTemplateColumns: "1.3fr 1.6fr 0.6fr 0.9fr auto", gap: 8, marginBottom: 10, alignItems: "start" }}>
-                      <div className="erp-field">
-                        <select
-                          value={item.treatmentId}
-                          onChange={(e) => handleItemChange(idx, "treatmentId", e.target.value)}
-                          disabled={!form.patientId}
-                        >
-                          <option value="">Optional treatment link</option>
-                          {patientTreatments.map((t) => (
-                            <option key={t.treatmentId} value={t.treatmentId}>
-                              {t.procedureName} ({t.treatmentDate})
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      <div className="erp-field">
-                        <input
-                          placeholder="Item description *"
-                          value={item.description}
-                          onChange={(e) => handleItemChange(idx, "description", e.target.value)}
-                        />
-                        {fieldErrors[`items[${idx}].description`] && <span className="erp-field-error">{fieldErrors[`items[${idx}].description`]}</span>}
-                      </div>
-                      <div className="erp-field">
-                        <input
-                          type="number"
-                          min="1"
-                          placeholder="Qty"
-                          value={item.quantity}
-                          onChange={(e) => handleItemChange(idx, "quantity", e.target.value)}
-                        />
-                        {fieldErrors[`items[${idx}].quantity`] && <span className="erp-field-error">{fieldErrors[`items[${idx}].quantity`]}</span>}
-                      </div>
-                      <div className="erp-field">
-                        <input
-                          type="number"
-                          step="0.01"
-                          min="0.01"
-                          placeholder="Price"
-                          value={item.unitPrice}
-                          onChange={(e) => handleItemChange(idx, "unitPrice", e.target.value)}
-                        />
-                        {fieldErrors[`items[${idx}].unitPrice`] && <span className="erp-field-error">{fieldErrors[`items[${idx}].unitPrice`]}</span>}
-                      </div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 14 }}>
+                    {DENTAL_SERVICE_PRESETS.map((preset) => (
                       <button
+                        key={preset.label}
                         type="button"
-                        className="erp-btn-danger"
-                        disabled={form.items.length === 1}
-                        onClick={() => setForm((prev) => ({ ...prev, items: prev.items.filter((_, i) => i !== idx) }))}
+                        className="erp-btn-sm"
+                        style={{ background: "#f4f9fc", borderColor: "#cde2ee", fontSize: 12 }}
+                        onClick={() => addPresetService(preset)}
                       >
-                        <X size={14} />
+                        + {preset.label} (₹{preset.price})
                       </button>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "2.2fr 0.6fr 0.9fr 0.8fr auto", gap: 8, padding: "8px 10px", background: "#f4f7fa", borderRadius: "8px 8px 0 0", border: "1px solid #e2eaf0", fontSize: 11, fontWeight: 700, color: "#52677b", textTransform: "uppercase" }}>
+                    <span>Service / Procedure *</span>
+                    <span>Qty</span>
+                    <span>Unit Fee (₹) *</span>
+                    <span>Total</span>
+                    <span></span>
+                  </div>
+                  <div style={{ border: "1px solid #e2eaf0", borderTop: 0, borderRadius: "0 0 8px 8px", padding: "10px" }}>
+                    {form.items.map((item, idx) => {
+                      const lineTotal = Math.max(0, Number(item.quantity || 0)) * Math.max(0, Number(item.unitPrice || 0));
+                      return (
+                        <div key={idx} style={{ display: "grid", gridTemplateColumns: "2.2fr 0.6fr 0.9fr 0.8fr auto", gap: 8, marginBottom: idx === form.items.length - 1 ? 0 : 10, alignItems: "center" }}>
+                          <div className="erp-field" style={{ margin: 0 }}>
+                            <input
+                              placeholder="e.g. Consultation Fee, Root Canal..."
+                              value={item.description}
+                              onChange={(e) => handleItemChange(idx, "description", e.target.value)}
+                            />
+                            {fieldErrors[`items[${idx}].description`] && <span className="erp-field-error">{fieldErrors[`items[${idx}].description`]}</span>}
+                          </div>
+                          <div className="erp-field" style={{ margin: 0 }}>
+                            <input
+                              type="number"
+                              min="1"
+                              value={item.quantity}
+                              onChange={(e) => handleItemChange(idx, "quantity", e.target.value)}
+                            />
+                            {fieldErrors[`items[${idx}].quantity`] && <span className="erp-field-error">{fieldErrors[`items[${idx}].quantity`]}</span>}
+                          </div>
+                          <div className="erp-field" style={{ margin: 0 }}>
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="0.01"
+                              placeholder="Fee ₹"
+                              value={item.unitPrice}
+                              onChange={(e) => handleItemChange(idx, "unitPrice", e.target.value)}
+                            />
+                            {fieldErrors[`items[${idx}].unitPrice`] && <span className="erp-field-error">{fieldErrors[`items[${idx}].unitPrice`]}</span>}
+                          </div>
+                          <div style={{ fontSize: 13, fontWeight: 700, color: "#183b5b" }}>
+                            {formatCurrency(lineTotal)}
+                          </div>
+                          <button
+                            type="button"
+                            className="erp-btn-danger"
+                            disabled={form.items.length === 1}
+                            title="Remove item"
+                            onClick={() => setForm((prev) => ({ ...prev, items: prev.items.filter((_, i) => i !== idx) }))}
+                          >
+                            <X size={14} />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 <div className="erp-form-grid" style={{ marginTop: 14 }}>
                   <div className="erp-field">
-                    <label>Discount (₹)</label>
-                    <input type="number" step="0.01" min="0" value={form.discount} onChange={(e) => setForm({ ...form, discount: e.target.value })} />
-                    {fieldErrors.discount && <span className="erp-field-error">{fieldErrors.discount}</span>}
-                  </div>
-                  <div className="erp-field">
-                    <label>Tax (₹)</label>
-                    <input type="number" step="0.01" min="0" value={form.tax} onChange={(e) => setForm({ ...form, tax: e.target.value })} />
+                    <label style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <span>Tax ({clinicTaxRate}% from Settings)</span>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600 }}>
+                        <input
+                          type="checkbox"
+                          checked={applyAutoTax}
+                          onChange={(e) => setApplyAutoTax(e.target.checked)}
+                          style={{ width: 15, height: 15, margin: 0 }}
+                        />
+                        Auto {clinicTaxRate}%
+                      </span>
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      disabled={applyAutoTax}
+                      value={applyAutoTax ? computedFormTotals.tax : form.tax}
+                      onChange={(e) => setForm({ ...form, tax: e.target.value })}
+                    />
                     {fieldErrors.tax && <span className="erp-field-error">{fieldErrors.tax}</span>}
                   </div>
+                  {!editingBillNumber && (
+                    <div className="erp-field">
+                      <label>Payment Method *</label>
+                      <select value={form.paymentMethod} onChange={(e) => setForm({ ...form, paymentMethod: e.target.value })}>
+                        <option value="CASH">Cash</option>
+                        <option value="UPI">UPI</option>
+                        <option value="CARD">Card</option>
+                        <option value="BANK_TRANSFER">Bank Transfer</option>
+                      </select>
+                    </div>
+                  )}
+                  {!editingBillNumber && form.paymentMethod !== "CASH" && (
+                    <div className="erp-field">
+                      <label>UPI / Card Reference No.</label>
+                      <input value={form.referenceNumber} onChange={(e) => setForm({ ...form, referenceNumber: e.target.value })} placeholder="Transaction ID (optional)" />
+                    </div>
+                  )}
                   <div className="erp-field erp-field-full">
                     <label>Notes</label>
                     <textarea rows="2" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Optional billing notes..." />
@@ -568,14 +717,15 @@ function BillingManagement() {
 
                 <div style={{ marginTop: 16, padding: 14, background: "#f7fafc", borderRadius: 10, display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
                   <span>Subtotal: <strong>{formatCurrency(computedFormTotals.subtotal)}</strong></span>
-                  <span>Discount: <strong>-{formatCurrency(computedFormTotals.discount)}</strong></span>
                   <span>Tax: <strong>+{formatCurrency(computedFormTotals.tax)}</strong></span>
-                  <span style={{ fontSize: 16, color: "#087f9e" }}>Final Total: <strong>{formatCurrency(computedFormTotals.total)}</strong></span>
+                  <span style={{ fontSize: 16, color: "#087f9e" }}>Total to Pay: <strong>{formatCurrency(computedFormTotals.total)}</strong></span>
                 </div>
               </div>
               <div className="erp-modal-footer">
                 <button type="button" className="erp-btn-secondary" onClick={() => setFormOpen(false)}>Cancel</button>
-                <button type="submit" className="erp-btn-primary" disabled={saving}>{saving ? "Saving..." : editingBillNumber ? "Update Bill" : "Create Bill"}</button>
+                <button type="submit" className="erp-btn-primary" disabled={saving}>
+                  {saving ? "Processing..." : editingBillNumber ? "Update Bill" : `Collect ${formatCurrency(computedFormTotals.total)} & Print Receipt`}
+                </button>
               </div>
             </form>
           </div>

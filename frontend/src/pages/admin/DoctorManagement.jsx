@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  CheckCircle2, CirclePause, ClipboardList, FileText, Plus,
+  CheckCircle2, CirclePause, ClipboardList, FileText, KeyRound, Plus,
   Search, Stethoscope, Upload, UserRound, X, Pencil, Power
 } from "lucide-react";
 import { API_URL, authenticatedFetch } from "../../services/authService.js";
@@ -40,6 +40,42 @@ function DoctorManagement() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [apiError, setApiError] = useState("");
+  const [resetTarget, setResetTarget] = useState(null);
+  const [newPassword, setNewPassword] = useState("");
+  const [resetError, setResetError] = useState("");
+  const [resetSuccess, setResetSuccess] = useState("");
+  const [resetting, setResetting] = useState(false);
+
+  const handleResetPassword = async (event) => {
+    event.preventDefault();
+    if (!newPassword || newPassword.length < 8) {
+      setResetError("Password must be at least 8 characters.");
+      return;
+    }
+    setResetting(true);
+    setResetError("");
+    try {
+      const response = await authenticatedFetch(
+        `${API_URL}/api/admin/doctors/${encodeURIComponent(resetTarget.doctorId)}/reset-password`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ newPassword }),
+        }
+      );
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.fieldErrors?.newPassword || data.detail || data.message || "Unable to reset password.");
+      }
+      setResetSuccess(`Password reset for ${resetTarget.fullName} (${resetTarget.username || resetTarget.email}).`);
+      setResetTarget(null);
+      setNewPassword("");
+    } catch (err) {
+      setResetError(err.message || "Unable to reset password.");
+    } finally {
+      setResetting(false);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -87,9 +123,8 @@ function DoctorManagement() {
       nextErrors.email = "A doctor account with this email already exists.";
     }
 
-    const phoneDigits = form.phone.replace(/\D/g, "");
-    if (form.phone.trim() && (phoneDigits.length < 10 || phoneDigits.length > 15)) {
-      nextErrors.phone = "Enter a valid phone number with 10 to 15 digits.";
+    if (form.phone.trim() && !/^[6-9][0-9]{9}$/.test(form.phone.trim())) {
+      nextErrors.phone = "Enter a valid 10-digit Indian mobile number starting with 6, 7, 8, or 9.";
     }
 
     if (form.experience.trim()) {
@@ -195,6 +230,7 @@ function DoctorManagement() {
     setForm(getInitialForm());
     setEditingDoctor(null);
     setErrors({});
+    setApiError("");
     setPhoto("");
     setPhotoName("");
     setShowForm(false);
@@ -204,6 +240,7 @@ function DoctorManagement() {
     setEditingDoctor(null);
     setForm(getInitialForm());
     setErrors({});
+    setApiError("");
     setShowForm(true);
   };
 
@@ -225,7 +262,6 @@ function DoctorManagement() {
       </div>
 
       {apiError && <p className="doctor-field-error" role="alert">{apiError}</p>}
-      {loading && <p className="doctor-form-note">Loading doctor records...</p>}
       <div className="doctor-stat-grid">
         <article className="doctor-stat-card">
           <span className="doctor-stat-icon"><Stethoscope size={21} /></span>
@@ -282,7 +318,12 @@ function DoctorManagement() {
                     </div></td>
                     <td>{doctor.doctorId}</td><td>{doctor.specialization}</td><td>{doctor.phone}</td><td>{doctor.email}</td>
                     <td><span className={`doctor-status ${doctor.status === "Inactive" ? "inactive" : ""}`}>{doctor.status}</span></td>
-                    <td className="doctor-actions-cell"><button className="doctor-view-button" type="button" title="View doctor details" onClick={() => setSelectedDoctor(doctor)}>View</button><button className="doctor-action-icon" type="button" title="Edit doctor" onClick={() => openEditForm(doctor)}><Pencil size={15} /></button><button className="doctor-action-icon" type="button" title={doctor.status === "Active" ? "Deactivate doctor" : "Activate doctor"} onClick={() => toggleDoctorStatus(doctor)}><Power size={15} /></button></td>
+                    <td className="doctor-actions-cell">
+                      <button className="doctor-view-button" type="button" title="View doctor details" onClick={() => setSelectedDoctor(doctor)}>View</button>
+                      <button className="doctor-action-icon" type="button" title="Edit doctor" onClick={() => openEditForm(doctor)}><Pencil size={15} /></button>
+                      <button className="doctor-action-icon" type="button" title="Reset doctor login password" onClick={() => { setResetTarget(doctor); setNewPassword(""); setResetError(""); setResetSuccess(""); }}><KeyRound size={15} /></button>
+                      <button className="doctor-action-icon" type="button" title={doctor.status === "Active" ? "Deactivate doctor" : "Activate doctor"} onClick={() => toggleDoctorStatus(doctor)}><Power size={15} /></button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -301,6 +342,11 @@ function DoctorManagement() {
               <button type="button" className="doctor-close-button" onClick={resetForm} aria-label="Close"><X size={18} /></button>
             </div>
             <form noValidate onSubmit={handleSubmit}>
+              {apiError && (
+                <div style={{ padding: "11px 14px", marginBottom: 14, borderRadius: 8, background: "#fff1f0", border: "1px solid #f2b8b5", borderLeft: "4px solid #c83d37", color: "#9f2924", fontSize: 13, fontWeight: 600 }} role="alert">
+                  {apiError}
+                </div>
+              )}
               <div className="doctor-form-section">
                 <h3><UserRound size={16} /> Personal Information</h3>
                 <div className="doctor-form-grid">
@@ -404,13 +450,55 @@ function DoctorManagement() {
                   <div><dt>Joining Date</dt><dd>{selectedDoctor.joiningDate}</dd></div>
                 </dl>
               </div>
+              <div className="doctor-view-section">
+                <h3><KeyRound size={16} /> Linked Login Account</h3>
+                <dl>
+                  <div><dt>Login Username</dt><dd>{selectedDoctor.username || selectedDoctor.email}</dd></div>
+                  <div><dt>Account Status</dt><dd>{selectedDoctor.accountActive ? "Active" : "Inactive"}{selectedDoctor.accountLocked ? " (Locked)" : ""}</dd></div>
+                </dl>
+              </div>
             </div>
             <div className="doctor-modal-actions">
+              <button type="button" className="doctor-cancel-button" onClick={() => { setResetTarget(selectedDoctor); setNewPassword(""); setResetError(""); setSelectedDoctor(null); }}>Reset Password</button>
               <button type="button" className="doctor-primary-button" onClick={() => setSelectedDoctor(null)}>Close</button>
             </div>
           </section>
         </div>
       )}
+      {resetTarget && (
+        <div className="doctor-modal-backdrop" role="presentation" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setResetTarget(null);
+        }}>
+          <section className="doctor-modal" role="dialog" aria-modal="true" aria-labelledby="doctor-reset-title">
+            <div className="doctor-modal-heading">
+              <div>
+                <p className="doctor-eyebrow">SECURITY</p>
+                <h2 id="doctor-reset-title">Reset Doctor Password</h2>
+                <p>{resetTarget.fullName} · {resetTarget.username || resetTarget.email}</p>
+              </div>
+              <button type="button" className="doctor-close-button" onClick={() => setResetTarget(null)} aria-label="Close"><X size={18} /></button>
+            </div>
+            <form noValidate onSubmit={handleResetPassword} style={{ padding: "20px 24px" }}>
+              <label className="doctor-form-field">
+                <span className="doctor-field-label">New Password (min 8 characters) <b>*</b></span>
+                <input
+                  type="password"
+                  value={newPassword}
+                  aria-invalid={Boolean(resetError)}
+                  onChange={(event) => { setNewPassword(event.target.value); setResetError(""); }}
+                  placeholder="Enter new password"
+                />
+                {resetError && <span className="doctor-field-error" role="alert">{resetError}</span>}
+              </label>
+              <div className="doctor-modal-actions">
+                <button type="button" className="doctor-cancel-button" onClick={() => setResetTarget(null)}>Cancel</button>
+                <button type="submit" className="doctor-primary-button" disabled={resetting}>{resetting ? "Resetting..." : "Reset Password"}</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
+      {resetSuccess && <p className="doctor-dev-note" style={{ color: "#027a48", fontWeight: 600 }}>{resetSuccess}</p>}
       <p className="doctor-dev-note">Doctor records are loaded from the clinic database.</p>
     </section>
   );

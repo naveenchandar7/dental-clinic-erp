@@ -56,6 +56,7 @@ function ClinicSettings() {
     e.preventDefault();
     const errs = {};
     if (!form.clinicName.trim()) errs.clinicName = "Clinic name is required";
+    if (form.phone.trim() && !/^[6-9][0-9]{9}$/.test(form.phone.trim())) errs.phone = "Enter a valid 10-digit Indian mobile number starting with 6, 7, 8, or 9";
     if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) errs.email = "Enter a valid email address";
     if (!form.currencyCode.trim()) errs.currencyCode = "Currency code is required";
     if (!form.currencySymbol.trim()) errs.currencySymbol = "Currency symbol is required";

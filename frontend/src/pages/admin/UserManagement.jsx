@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { UserCog, Plus, Search, Pencil, KeyRound, Power, X } from "lucide-react";
 import { API_URL, authenticatedFetch } from "../../services/authService.js";
 import "../shared/ErpModule.css";
@@ -217,17 +218,23 @@ function UserManagement() {
                       </span>
                     </td>
                     <td>
-                      <div className="erp-actions-row">
-                        <button className="erp-btn-sm" onClick={() => { setEditUser(u); setEditForm({ fullName: u.fullName, role: u.role, active: u.active }); setFieldErrors({}); }}>
-                          <Pencil size={14} /> Edit
-                        </button>
-                        <button className="erp-btn-sm" onClick={() => { setResetUser(u); setNewPassword(""); setFieldErrors({}); }}>
-                          <KeyRound size={14} /> Reset Password
-                        </button>
-                        <button className="erp-btn-sm" onClick={() => handleToggleActive(u)}>
-                          <Power size={14} /> {u.active ? "Deactivate" : "Activate"}
-                        </button>
-                      </div>
+                      {u.role === "DOCTOR" || u.linkedDoctorId ? (
+                        <Link to="/admin/doctors" className="erp-badge erp-badge-neutral" style={{ textDecoration: "none" }}>
+                          Managed in Doctor Management
+                        </Link>
+                      ) : (
+                        <div className="erp-actions-row">
+                          <button className="erp-btn-sm" onClick={() => { setEditUser(u); setEditForm({ fullName: u.fullName, role: u.role, active: u.active }); setFieldErrors({}); }}>
+                            <Pencil size={14} /> Edit
+                          </button>
+                          <button className="erp-btn-sm" onClick={() => { setResetUser(u); setNewPassword(""); setFieldErrors({}); }}>
+                            <KeyRound size={14} /> Reset Password
+                          </button>
+                          <button className="erp-btn-sm" onClick={() => handleToggleActive(u)}>
+                            <Power size={14} /> {u.active ? "Deactivate" : "Activate"}
+                          </button>
+                        </div>
+                      )}
                     </td>
                   </tr>
                 ))}

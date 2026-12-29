@@ -46,6 +46,7 @@ public class AuthController {
     private final PasswordEncoder passwordEncoder;
     private final AuditLogService auditLogService;
     private final boolean cookieSecure;
+    private final boolean demoLoginEnabled;
 
     public AuthController(
             AuthenticationManager authenticationManager,
@@ -54,7 +55,8 @@ public class AuthController {
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
             AuditLogService auditLogService,
-            @Value("${app.auth.cookie-secure:false}") boolean cookieSecure) {
+            @Value("${app.auth.cookie-secure:false}") boolean cookieSecure,
+            @Value("${app.demo-login.enabled:false}") boolean demoLoginEnabled) {
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
         this.refreshTokenService = refreshTokenService;
@@ -62,6 +64,7 @@ public class AuthController {
         this.passwordEncoder = passwordEncoder;
         this.auditLogService = auditLogService;
         this.cookieSecure = cookieSecure;
+        this.demoLoginEnabled = demoLoginEnabled;
     }
 
     @GetMapping("/setup-status")
@@ -187,5 +190,46 @@ public class AuthController {
 
     private ResponseCookie clearRefreshCookie() {
         return refreshCookie("", Duration.ZERO);
+    }
+
+    @GetMapping("/demo-users")
+    public ResponseEntity<?> demoUsers() {
+        if (!demoLoginEnabled) {
+            return ResponseEntity.ok(Map.of("enabled", false, "users", java.util.List.of()));
+        }
+        var active = userRepository.findAll().stream()
+                .filter(u -> u.isActive() && !u.isLocked())
+                .toList();
+        java.util.List<Map<String, String>> picked = new java.util.ArrayList<>();
+        active.stream().filter(u -> u.getRole() == Role.ADMIN).limit(1)
+                .forEach(u -> picked.add(Map.of("username", u.getUsername(), "fullName", u.getFullName(), "role", u.getRole().name())));
+        active.stream().filter(u -> u.getRole() == Role.RECEPTIONIST).limit(1)
+                .forEach(u -> picked.add(Map.of("username", u.getUsername(), "fullName", u.getFullName(), "role", u.getRole().name())));
+        active.stream().filter(u -> u.getRole() == Role.DOCTOR).limit(3)
+                .forEach(u -> picked.add(Map.of("username", u.getUsername(), "fullName", u.getFullName(), "role", u.getRole().name())));
+        return ResponseEntity.ok(Map.of("enabled", true, "users", picked));
+    }
+
+    @PostMapping("/demo-login")
+    @Transactional
+    public ResponseEntity<?> demoLogin(@RequestBody Map<String, String> body) {
+        if (!demoLoginEnabled) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("error", "Demo login is disabled."));
+        }
+        String username = body.getOrDefault("username", "").trim();
+        User user = userRepository.findByUsername(username).orElse(null);
+        if (user == null || !user.isActive() || user.isLocked()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("error", "Demo user account is not available or inactive."));
+        }
+        String role = user.getRole().name();
+        String accessToken = jwtService.generateToken(user.getUsername(), role);
+        RefreshTokenService.IssuedRefreshToken refreshToken = refreshTokenService.issue(user.getUsername());
+        auditLogService.log(user.getUsername(), role, "DEMO_LOGIN", "AUTH", user.getUsername(), "Quick demo sign in");
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, refreshCookie(refreshToken.value(),
+                        Duration.between(Instant.now(), refreshToken.expiresAt())).toString())
+                .body(new LoginResponse(accessToken, user.getUsername(), user.getFullName(), role));
     }
 }

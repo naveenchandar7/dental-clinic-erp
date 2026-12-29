@@ -60,7 +60,8 @@ public class AppointmentService {
     public AppointmentResponse update(String id, AppointmentRequest request) {
         Appointment appointment = get(id);
         if (appointment.getStatus() != AppointmentStatus.SCHEDULED) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only scheduled appointments can be rescheduled");
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Only scheduled appointments can be rescheduled. Checked-in, in-consultation, or completed visits cannot be rescheduled.");
         }
         Patient patient = activePatient(request.patientId());
         Doctor doctor = activeDoctor(request.doctorId());
@@ -74,11 +75,38 @@ public class AppointmentService {
     @Transactional
     public AppointmentResponse changeStatus(String id, AppointmentStatus status) {
         Appointment appointment = get(id);
-        if (appointment.getStatus() == AppointmentStatus.CANCELLED) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "A cancelled appointment cannot be changed");
+        AppointmentStatus current = appointment.getStatus();
+        if (current == AppointmentStatus.CANCELLED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This appointment is already cancelled and cannot be updated.");
         }
-        if (appointment.getStatus() == AppointmentStatus.COMPLETED && status != AppointmentStatus.COMPLETED) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "A completed appointment cannot be changed");
+        if (current == AppointmentStatus.COMPLETED && status != AppointmentStatus.COMPLETED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "A completed appointment cannot be changed.");
+        }
+        if (current == AppointmentStatus.CHECKED_IN && status == AppointmentStatus.NO_SHOW) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "A checked-in patient cannot be marked as no-show.");
+        }
+        if (current == AppointmentStatus.IN_CONSULTATION && (status == AppointmentStatus.CANCELLED || status == AppointmentStatus.NO_SHOW)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Cannot cancel or mark no-show while the patient is in consultation with the doctor.");
+        }
+        appointment.changeStatus(status);
+        return AppointmentResponse.from(appointments.save(appointment));
+    }
+
+    @Transactional
+    public AppointmentResponse changeStatusForDoctor(String id, AppointmentStatus status, String doctorEmail) {
+        Appointment appointment = get(id);
+        if (!appointment.getDoctor().getEmail().equalsIgnoreCase(doctorEmail)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only update your own scheduled appointments.");
+        }
+        AppointmentStatus current = appointment.getStatus();
+        if (current == AppointmentStatus.CANCELLED || current == AppointmentStatus.NO_SHOW) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Cancelled or no-show appointments cannot be updated.");
+        }
+        if (current == AppointmentStatus.COMPLETED && status != AppointmentStatus.COMPLETED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This consultation is already completed.");
+        }
+        if (status != AppointmentStatus.IN_CONSULTATION && status != AppointmentStatus.COMPLETED) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Doctors can only start a consultation or mark a visit as completed.");
         }
         appointment.changeStatus(status);
         return AppointmentResponse.from(appointments.save(appointment));

@@ -14,7 +14,11 @@ public record DoctorResponse(
         int experience,
         String registrationNumber,
         LocalDate joiningDate,
-        String status
+        String status,
+        String username,
+        boolean accountActive,
+        boolean accountLocked,
+        boolean mustChangePassword
 ) {
     public static DoctorResponse from(Doctor doctor) {
         return new DoctorResponse(
@@ -27,7 +31,11 @@ public record DoctorResponse(
                 doctor.getExperience(),
                 doctor.getRegistrationNumber(),
                 doctor.getJoiningDate(),
-                doctor.getStatus()
+                doctor.getStatus(),
+                doctor.getUser() != null ? doctor.getUser().getUsername() : null,
+                doctor.getUser() != null && doctor.getUser().isActive(),
+                doctor.getUser() != null && doctor.getUser().isLocked(),
+                doctor.getUser() != null && doctor.getUser().isMustChangePassword()
         );
     }
 }

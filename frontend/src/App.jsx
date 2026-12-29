@@ -8,6 +8,7 @@ import DoctorDashboard from "./pages/doctor/DoctorDashboard.jsx";
 import DashboardHome from "./pages/DashboardHome.jsx";
 import DoctorManagement from "./pages/admin/DoctorManagement.jsx";
 import PatientManagement from "./pages/shared/PatientManagement.jsx";
+import PatientProfile from "./pages/shared/PatientProfile.jsx";
 import AppointmentManagement from "./pages/shared/AppointmentManagement.jsx";
 import TreatmentManagement from "./pages/shared/TreatmentManagement.jsx";
 import BillingManagement from "./pages/shared/BillingManagement.jsx";
@@ -28,6 +29,7 @@ function App() {
           <Route index element={<DashboardHome />} />
           <Route path="doctors" element={<DoctorManagement />} />
           <Route path="patients" element={<PatientManagement />} />
+          <Route path="patients/:patientId" element={<PatientProfile />} />
           <Route path="appointments" element={<AppointmentManagement />} />
           <Route path="treatments" element={<TreatmentManagement />} />
           <Route path="billing" element={<BillingManagement />} />
@@ -43,6 +45,7 @@ function App() {
         <Route path="/reception" element={<ReceptionDashboard />}>
           <Route index element={<DashboardHome />} />
           <Route path="patients" element={<PatientManagement />} />
+          <Route path="patients/:patientId" element={<PatientProfile />} />
           <Route path="appointments" element={<AppointmentManagement />} />
           <Route path="billing" element={<BillingManagement />} />
           <Route path="payments" element={<PaymentManagement />} />
@@ -52,6 +55,7 @@ function App() {
         <Route path="/doctor" element={<DoctorDashboard />}>
           <Route index element={<DashboardHome />} />
           <Route path="patients" element={<PatientManagement />} />
+          <Route path="patients/:patientId" element={<PatientProfile />} />
           <Route path="appointments" element={<AppointmentManagement />} />
           <Route path="treatments" element={<TreatmentManagement />} />
           <Route path="follow-ups" element={<FollowUpManagement />} />

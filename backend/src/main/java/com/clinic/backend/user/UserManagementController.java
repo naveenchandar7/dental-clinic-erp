@@ -80,11 +80,11 @@ public class UserManagementController {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
 
         Doctor linkedDoctor = doctors.findByUser_Id(user.getId()).orElse(null);
-        if (linkedDoctor != null && request.role() != Role.DOCTOR) {
+        if (linkedDoctor != null || user.getRole() == Role.DOCTOR) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                "Cannot change role of a user linked to a Doctor profile");
+                "Doctor accounts must be managed through Doctor Management.");
         }
-        if (linkedDoctor == null && user.getRole() != Role.DOCTOR && request.role() == Role.DOCTOR) {
+        if (request.role() == Role.DOCTOR) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                 "Cannot assign DOCTOR role without a Doctor profile");
         }
@@ -110,13 +110,17 @@ public class UserManagementController {
                                      Authentication authentication) {
         User user = users.findById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        Doctor linkedDoctor = doctors.findByUser_Id(user.getId()).orElse(null);
+        if (linkedDoctor != null || user.getRole() == Role.DOCTOR) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Doctor login account status must be managed through Doctor Management.");
+        }
         boolean active = Boolean.TRUE.equals(body.get("active"));
         if (user.getUsername().equalsIgnoreCase(authentication.getName()) && !active) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "You cannot deactivate your own account");
         }
         user.setActive(active);
         User saved = users.save(user);
-        Doctor linkedDoctor = doctors.findByUser_Id(user.getId()).orElse(null);
 
         auditLogService.log(authentication.getName(), "ADMIN", "STATUS_CHANGE", "USER",
             saved.getUsername(), "Set user active=" + active);
@@ -130,6 +134,11 @@ public class UserManagementController {
                                              Authentication authentication) {
         User user = users.findById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        Doctor linkedDoctor = doctors.findByUser_Id(user.getId()).orElse(null);
+        if (linkedDoctor != null || user.getRole() == Role.DOCTOR) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Doctor password reset must be managed through Doctor Management.");
+        }
         user.setPassword(passwordEncoder.encode(request.newPassword()));
         user.setMustChangePassword(true);
         user.setLocked(false);

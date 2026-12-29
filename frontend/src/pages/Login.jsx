@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Stethoscope } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
-import { createFirstAdmin, getAdminSetupStatus } from "../services/authService.js";
+import { createFirstAdmin, getAdminSetupStatus, getDemoUsers } from "../services/authService.js";
 import "./Login.css";
 
 const rolePaths = {
@@ -12,7 +12,7 @@ const rolePaths = {
 };
 
 function Login() {
-  const { auth, login } = useAuth();
+  const { auth, login, demoLogin } = useAuth();
   const navigate = useNavigate();
 
   const [username, setUsername] = useState("");
@@ -22,6 +22,7 @@ function Login() {
   const [error, setError] = useState("");
   const [setupRequired, setSetupRequired] = useState(false);
   const [checkingSetup, setCheckingSetup] = useState(true);
+  const [demoUsers, setDemoUsers] = useState([]);
   const [fullName, setFullName] = useState("");
   const [setupUsername, setSetupUsername] = useState("");
   const [setupPassword, setSetupPassword] = useState("");
@@ -33,6 +34,13 @@ function Login() {
     getAdminSetupStatus()
       .then((data) => {
         if (active) setSetupRequired(Boolean(data.setupRequired));
+        if (!data.setupRequired) {
+          getDemoUsers()
+            .then((demo) => {
+              if (active && demo.enabled && Array.isArray(demo.users)) setDemoUsers(demo.users);
+            })
+            .catch(() => {});
+        }
       })
       .catch((err) => {
         if (active) setError(err.message || "Unable to check administrator setup status.");
@@ -198,6 +206,37 @@ function Login() {
               {loading ? "Signing in..." : <>Sign In <ArrowRight size={17} /></>}
             </button>
           </form>
+
+          {demoUsers.length > 0 && (
+            <div className="demo-login-box">
+              <span className="demo-login-label">QUICK DEMO LOGIN</span>
+              <div className="demo-login-grid">
+                {demoUsers.map((u) => (
+                  <button
+                    key={u.username}
+                    type="button"
+                    className="demo-login-btn"
+                    disabled={loading}
+                    onClick={async () => {
+                      setError("");
+                      setLoading(true);
+                      try {
+                        const loggedIn = await demoLogin(u.username);
+                        if (rolePaths[loggedIn.role]) navigate(rolePaths[loggedIn.role], { replace: true });
+                      } catch (err) {
+                        setError(err.message || "Quick demo login failed.");
+                      } finally {
+                        setLoading(false);
+                      }
+                    }}
+                  >
+                    <strong>{u.role === "DOCTOR" ? `Dr. ${u.fullName}` : u.fullName}</strong>
+                    <small>{u.role}</small>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {setupMessage && <p className="setup-success" role="status">{setupMessage}</p>}
           <p className="forgot-note">Forgot password? Contact your administrator.</p>

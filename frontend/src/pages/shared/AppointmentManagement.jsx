@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CalendarDays, Clock3, Plus, Search, Pencil, X, CheckCircle2, Ban } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import {
+  CalendarDays, Plus, Search, Pencil, X, CheckCircle2, Ban,
+  UserCheck, Stethoscope, ReceiptText, CalendarPlus
+} from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { API_URL, authenticatedFetch } from "../../services/authService.js";
 import "./AppointmentManagement.css";
@@ -8,6 +12,29 @@ const emptyForm = {
   patientId: "", doctorId: "", appointmentDate: "",
   appointmentTime: "09:00", reason: ""
 };
+
+const emptyConsultForm = {
+  addTreatment: true,
+  procedureName: "",
+  toothNumber: "",
+  diagnosis: "",
+  treatmentNotes: "",
+  amount: "",
+  treatmentStatus: "COMPLETED",
+  scheduleFollowUp: false,
+  followUpDate: "",
+  followUpReason: "",
+  followUpNotes: ""
+};
+
+function formatStatusLabel(status) {
+  switch (status) {
+    case "CHECKED_IN": return "Checked In";
+    case "IN_CONSULTATION": return "In Consultation";
+    case "NO_SHOW": return "No Show";
+    default: return status ? status.charAt(0) + status.slice(1).toLowerCase() : "";
+  }
+}
 
 async function request(path, options = {}) {
   const response = await authenticatedFetch(`${API_URL}${path}`, {
@@ -72,25 +99,35 @@ function Time12HourInput({ label, name, value, onChange, error }) {
 }
 
 function AppointmentManagement() {
+  const navigate = useNavigate();
   const { auth } = useAuth();
   const role = auth?.role || "";
   const base = role === "ADMIN" ? "/api/admin" : role === "DOCTOR" ? "/api/doctor" : "/api/reception";
-  const readOnly = role === "DOCTOR";
+  const isDoctor = role === "DOCTOR";
+  const readOnly = isDoctor;
   const [appointments, setAppointments] = useState([]);
   const [patients, setPatients] = useState([]);
   const [doctors, setDoctors] = useState([]);
   const [search, setSearch] = useState("");
   const [dateFilter, setDateFilter] = useState("");
+  const [doctorFilter, setDoctorFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
   const [formError, setFormError] = useState(""); const [fieldErrors, setFieldErrors] = useState({});
   const [toast, setToast] = useState(null);
   const [confirmAction, setConfirmAction] = useState(null);
+
+  // Doctor consultation workflow state
+  const [consultAppt, setConsultAppt] = useState(null);
+  const [consultPatient, setConsultPatient] = useState(null);
+  const [consultForm, setConsultForm] = useState(emptyConsultForm);
+  const [consultError, setConsultError] = useState("");
+  const [consultFieldErrors, setConsultFieldErrors] = useState({});
+  const [consultSaving, setConsultSaving] = useState(false);
 
   const loadReferenceData = useCallback(async () => {
     if (readOnly) return;
@@ -122,12 +159,10 @@ function AppointmentManagement() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    setError("");
     try {
       const rows = await request(`${base}/appointments`);
       setAppointments(rows);
     } catch (e) {
-      setError("");
       setToast({ type: "error", message: e.message || "Unable to load appointments." });
     } finally {
       setLoading(false);
@@ -135,25 +170,122 @@ function AppointmentManagement() {
     await loadReferenceData();
   }, [base, loadReferenceData]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const rows = await request(`${base}/appointments`);
+        if (active) setAppointments(rows);
+      } catch (e) {
+        if (active) setToast({ type: "error", message: e.message || "Unable to load appointments." });
+      } finally {
+        if (active) setLoading(false);
+      }
+      if (active) await loadReferenceData();
+    })();
+    return () => { active = false; };
+  }, [base, loadReferenceData]);
 
   const filtered = useMemo(() => appointments.filter((a) => {
     const term = search.trim().toLowerCase();
     const matchesSearch = !term || [a.appointmentId, a.patientName, a.patientId, a.doctorName, a.doctorId]
       .some((value) => String(value || "").toLowerCase().includes(term));
-    return matchesSearch && (!dateFilter || a.appointmentDate === dateFilter)
+    return matchesSearch
+      && (!dateFilter || a.appointmentDate === dateFilter)
+      && (doctorFilter === "ALL" || a.doctorId === doctorFilter)
       && (statusFilter === "ALL" || a.status === statusFilter);
-  }), [appointments, search, dateFilter, statusFilter]);
+  }), [appointments, search, dateFilter, doctorFilter, statusFilter]);
 
   const showToast = (type, message) => setToast({ type, message });
 
-  const openCreate = () => {
+  const openCreate = (prefill = {}) => {
     setFormError("");
     setFieldErrors({});
     setEditing(null);
-    setForm({ ...emptyForm, appointmentDate: localDateString() });
+    setForm({
+      ...emptyForm,
+      appointmentDate: localDateString(),
+      ...prefill
+    });
     setShowForm(true);
     loadReferenceData();
+  };
+
+  const openConsultation = async (appointment) => {
+    setConsultError("");
+    setConsultFieldErrors({});
+    setConsultPatient(null);
+    setConsultForm({
+      ...emptyConsultForm,
+      procedureName: appointment.reason || ""
+    });
+    setConsultAppt(appointment);
+
+    try {
+      const patientData = await request(`/api/doctor/patients/${appointment.patientId}`);
+      setConsultPatient(patientData);
+    } catch {
+      // Non-blocking: patient alerts won't block consultation
+    }
+  };
+
+  const updateConsultField = (e) => {
+    const { name, value, type, checked } = e.target;
+    setConsultError("");
+    setConsultFieldErrors((old) => ({ ...old, [name]: "" }));
+    setConsultForm((old) => ({ ...old, [name]: type === "checkbox" ? checked : value }));
+  };
+
+  const submitConsultation = async (e) => {
+    e.preventDefault();
+    if (!consultAppt) return;
+
+    const errs = {};
+    if (consultForm.addTreatment) {
+      if (!consultForm.procedureName.trim()) errs.procedureName = "Please enter the procedure name.";
+    }
+    if (consultForm.scheduleFollowUp) {
+      if (!consultForm.followUpDate) {
+        errs.followUpDate = "Please select a follow-up date.";
+      } else if (consultForm.followUpDate < localDateString()) {
+        errs.followUpDate = "Follow-up date cannot be in the past.";
+      }
+      if (!consultForm.followUpReason.trim()) errs.followUpReason = "Please enter a follow-up reason.";
+    }
+
+    if (Object.keys(errs).length) {
+      setConsultFieldErrors(errs);
+      return;
+    }
+
+    setConsultSaving(true);
+    setConsultError("");
+    try {
+      const payload = {
+        addTreatment: consultForm.addTreatment,
+        procedureName: consultForm.procedureName.trim(),
+        toothNumber: consultForm.toothNumber.trim(),
+        diagnosis: consultForm.diagnosis.trim(),
+        treatmentNotes: consultForm.treatmentNotes.trim(),
+        amount: 0,
+        treatmentStatus: consultForm.treatmentStatus,
+        scheduleFollowUp: consultForm.scheduleFollowUp,
+        followUpDate: consultForm.scheduleFollowUp ? consultForm.followUpDate : null,
+        followUpReason: consultForm.followUpReason.trim(),
+        followUpNotes: consultForm.followUpNotes.trim()
+      };
+      const res = await request(`/api/doctor/appointments/${consultAppt.appointmentId}/complete-consultation`, {
+        method: "POST",
+        body: JSON.stringify(payload)
+      });
+      setConsultAppt(null);
+      showToast("success", res.message || "Consultation completed. Reception can now proceed with billing.");
+      await load();
+    } catch (err) {
+      setConsultError(err.message || "Unable to complete consultation. Please review your entries.");
+    } finally {
+      setConsultSaving(false);
+    }
   };
   const openEdit = (a) => {
     setFormError("");
@@ -195,7 +327,6 @@ function AppointmentManagement() {
     if (!confirmAction) return;
     const { appointment, status } = confirmAction;
     setConfirmAction(null);
-    setError("");
     try {
       await request(`${base}/appointments/${appointment.appointmentId}/status`, {
         method: "PATCH", body: JSON.stringify({ status })
@@ -210,14 +341,15 @@ function AppointmentManagement() {
   return (
     <section className="appointment-management">
       <div className="appointment-heading">
-        <div><p className="appointment-eyebrow">CLINIC OPERATIONS</p><h1>Appointment Management</h1>
-          <p className="appointment-subtitle">{readOnly ? "View your scheduled patient appointments." : "Schedule and manage patient visits."}</p></div>
-        {!readOnly && <button className="appointment-primary" onClick={openCreate}><Plus size={17}/> New Appointment</button>}
+        <div><p className="appointment-eyebrow">CLINIC OPERATIONS</p><h1>{isDoctor ? "My Appointments & Queue" : "Appointment Management"}</h1>
+          <p className="appointment-subtitle">{isDoctor ? "View your patient queue, start consultations, record treatments, and mark visits completed." : "Schedule visits, check in arriving patients, and coordinate across doctors."}</p></div>
+        {!readOnly && <button className="appointment-primary" onClick={() => openCreate()}><Plus size={17}/> New Appointment</button>}
       </div>
 
       <div className="appointment-summary">
-        <div><CalendarDays/><span>Total appointments</span><strong>{appointments.length}</strong></div>
-        <div><Clock3/><span>Scheduled</span><strong>{appointments.filter(a => a.status === "SCHEDULED").length}</strong></div>
+        <div><CalendarDays/><span>Scheduled</span><strong>{appointments.filter(a => a.status === "SCHEDULED").length}</strong></div>
+        <div><UserCheck/><span>Waiting (Checked In)</span><strong>{appointments.filter(a => a.status === "CHECKED_IN").length}</strong></div>
+        <div><Stethoscope/><span>In Consultation</span><strong>{appointments.filter(a => a.status === "IN_CONSULTATION").length}</strong></div>
         <div><CheckCircle2/><span>Completed</span><strong>{appointments.filter(a => a.status === "COMPLETED").length}</strong></div>
       </div>
       <div className="appointment-list-card">
@@ -225,9 +357,20 @@ function AppointmentManagement() {
           <div><h2>Appointments</h2><p>{filtered.length} record(s)</p></div>
           <label className="appointment-search"><Search size={16}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search patient, doctor or ID"/></label>
           <input aria-label="Filter by date" type="date" value={dateFilter} onChange={e => setDateFilter(e.target.value)}/>
+          {!isDoctor && (
+            <select aria-label="Filter by doctor" value={doctorFilter} onChange={e => setDoctorFilter(e.target.value)}>
+              <option value="ALL">All doctors</option>
+              {doctors.map(d => <option key={d.doctorId} value={d.doctorId}>{d.fullName}</option>)}
+            </select>
+          )}
           <select aria-label="Filter by status" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
-            <option value="ALL">All statuses</option><option value="SCHEDULED">Scheduled</option>
-            <option value="COMPLETED">Completed</option><option value="CANCELLED">Cancelled</option><option value="NO_SHOW">No show</option>
+            <option value="ALL">All statuses</option>
+            <option value="SCHEDULED">Scheduled</option>
+            <option value="CHECKED_IN">Checked In</option>
+            <option value="IN_CONSULTATION">In Consultation</option>
+            <option value="COMPLETED">Completed</option>
+            <option value="CANCELLED">Cancelled</option>
+            <option value="NO_SHOW">No Show</option>
           </select>
         </div>
         {loading ? <div className="appointment-empty">Loading appointments...</div> :
@@ -238,13 +381,33 @@ function AppointmentManagement() {
               <td><strong>{a.appointmentId}</strong><small>{a.reason || "General consultation"}</small></td>
               <td>{a.patientName}<small>{a.patientId}</small></td><td>{a.doctorName}<small>{a.doctorId}</small></td>
               <td>{a.appointmentDate}<small>{formatTime12Hour(a.appointmentTime)}</small></td>
-              <td><span className={`appointment-status status-${a.status.toLowerCase()}`}>{a.status.replace("_", " ")}</span></td>
+              <td><span className={`appointment-status status-${a.status.toLowerCase()}`}>{formatStatusLabel(a.status)}</span></td>
               <td className="appointment-actions">
                 {!readOnly && a.status === "SCHEDULED" && <>
+                  <button title="Mark completed" onClick={() => changeStatus(a, "COMPLETED")}><CheckCircle2 size={14}/> Complete</button>
                   <button title="Reschedule" onClick={() => openEdit(a)}><Pencil size={15}/></button>
                   <button title="Cancel" onClick={() => changeStatus(a, "CANCELLED")}><Ban size={15}/></button>
-                  <button title="Mark completed" onClick={() => changeStatus(a, "COMPLETED")}><CheckCircle2 size={15}/></button>
                   <button title="Mark no-show" onClick={() => changeStatus(a, "NO_SHOW")}>No show</button>
+                </>}
+                {!readOnly && (a.status === "CHECKED_IN" || a.status === "IN_CONSULTATION") && <>
+                  <button title="Mark completed" onClick={() => changeStatus(a, "COMPLETED")}><CheckCircle2 size={14}/> Complete</button>
+                  <button title="Cancel" onClick={() => changeStatus(a, "CANCELLED")}><Ban size={15}/></button>
+                </>}
+                {!readOnly && a.status === "COMPLETED" && <>
+                  <button className="btn-bill" title="Create bill for this patient" onClick={() => navigate(`${role === "ADMIN" ? "/admin/billing" : "/reception/billing"}?patientId=${encodeURIComponent(a.patientId)}`)}>
+                    <ReceiptText size={14}/> Bill
+                  </button>
+                  <button title="Schedule next visit" onClick={() => openCreate({ patientId: a.patientId, doctorId: a.doctorId })}>
+                    <CalendarPlus size={14}/> Next Visit
+                  </button>
+                </>}
+                {isDoctor && (a.status === "SCHEDULED" || a.status === "CHECKED_IN" || a.status === "IN_CONSULTATION") && <>
+                  <button className="btn-consult" onClick={() => changeStatus(a, "COMPLETED")}>
+                    <CheckCircle2 size={14}/> Complete
+                  </button>
+                  <button title="Complete with treatment or follow-up" onClick={() => openConsultation(a)}>
+                    <Stethoscope size={14}/> + Treatment
+                  </button>
                 </>}
               </td>
             </tr>)}</tbody>
@@ -287,9 +450,95 @@ function AppointmentManagement() {
       {confirmAction && <div className="appointment-confirm-backdrop" role="presentation">
         <section className="appointment-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="appointment-confirm-title">
           <h3 id="appointment-confirm-title">Confirm appointment update</h3>
-          <p>Change <strong>{confirmAction.appointment.appointmentId}</strong> to <strong>{confirmAction.status.replace("_", " ")}</strong>?</p>
+          <p>Change <strong>{confirmAction.appointment.appointmentId}</strong> to <strong>{formatStatusLabel(confirmAction.status)}</strong>?</p>
           <div><button className="appointment-cancel" onClick={() => setConfirmAction(null)}>Keep appointment</button>
             <button className="appointment-primary" onClick={confirmStatusChange}>Confirm</button></div>
+        </section>
+      </div>}
+
+      {consultAppt && <div className="appointment-backdrop" onMouseDown={e => e.target === e.currentTarget && setConsultAppt(null)}>
+        <section className="appointment-modal consult-modal" role="dialog" aria-modal="true" aria-labelledby="consult-modal-title">
+          <div className="appointment-modal-head">
+            <div>
+              <p className="appointment-eyebrow">DOCTOR CONSULTATION · {consultAppt.appointmentId}</p>
+              <h2 id="consult-modal-title">{consultAppt.patientName} ({consultAppt.patientId})</h2>
+            </div>
+            <button className="appointment-close" onClick={() => setConsultAppt(null)} aria-label="Close"><X size={18}/></button>
+          </div>
+          <form noValidate onSubmit={submitConsultation}>
+            {consultPatient && (consultPatient.allergies || consultPatient.medicalConditions || consultPatient.bloodGroup) && (
+              <div className="consult-medical-alert">
+                <strong>Medical Alert:</strong>{" "}
+                {consultPatient.bloodGroup && <span>Blood Group: {consultPatient.bloodGroup} · </span>}
+                {consultPatient.allergies && <span>Allergies: {consultPatient.allergies} · </span>}
+                {consultPatient.medicalConditions && <span>Conditions: {consultPatient.medicalConditions}</span>}
+              </div>
+            )}
+
+            {consultError && <div className="appointment-form-error" role="alert" aria-live="assertive">{consultError}</div>}
+
+            <label className="consult-toggle">
+              <input type="checkbox" name="addTreatment" checked={consultForm.addTreatment} onChange={updateConsultField}/>
+              <span>Record Treatment Procedure</span>
+            </label>
+
+            {consultForm.addTreatment && (
+              <div className="consult-section">
+                <div className="appointment-form-row">
+                  <label>Procedure Name *
+                    <input name="procedureName" value={consultForm.procedureName} onChange={updateConsultField} placeholder="e.g. Root Canal, Scaling, Extraction" aria-invalid={!!consultFieldErrors.procedureName}/>
+                    {consultFieldErrors.procedureName && <small className="appointment-field-error">{consultFieldErrors.procedureName}</small>}
+                  </label>
+                  <label>Tooth Number
+                    <input name="toothNumber" value={consultForm.toothNumber} onChange={updateConsultField} placeholder="e.g. 16, 46 (optional)"/>
+                  </label>
+                </div>
+                <label>Treatment Status
+                  <select name="treatmentStatus" value={consultForm.treatmentStatus} onChange={updateConsultField}>
+                    <option value="COMPLETED">Completed</option>
+                    <option value="IN_PROGRESS">Needs Next Sitting</option>
+                    <option value="PLANNED">Planned for Later</option>
+                  </select>
+                </label>
+                <label>Diagnosis
+                  <input name="diagnosis" value={consultForm.diagnosis} onChange={updateConsultField} placeholder="Clinical diagnosis (optional)"/>
+                </label>
+                <label>Clinical Notes
+                  <textarea name="treatmentNotes" rows="2" value={consultForm.treatmentNotes} onChange={updateConsultField} placeholder="Procedure notes or post-care instructions (optional)"/>
+                </label>
+              </div>
+            )}
+
+            <label className="consult-toggle">
+              <input type="checkbox" name="scheduleFollowUp" checked={consultForm.scheduleFollowUp} onChange={updateConsultField}/>
+              <span>Schedule Follow-up Visit</span>
+            </label>
+
+            {consultForm.scheduleFollowUp && (
+              <div className="consult-section">
+                <div className="appointment-form-row">
+                  <label>Follow-up Date *
+                    <input name="followUpDate" type="date" min={localDateString()} value={consultForm.followUpDate} onChange={updateConsultField} aria-invalid={!!consultFieldErrors.followUpDate}/>
+                    {consultFieldErrors.followUpDate && <small className="appointment-field-error">{consultFieldErrors.followUpDate}</small>}
+                  </label>
+                  <label>Follow-up Reason *
+                    <input name="followUpReason" value={consultForm.followUpReason} onChange={updateConsultField} placeholder="e.g. Crown trial, Suture removal" aria-invalid={!!consultFieldErrors.followUpReason}/>
+                    {consultFieldErrors.followUpReason && <small className="appointment-field-error">{consultFieldErrors.followUpReason}</small>}
+                  </label>
+                </div>
+                <label>Follow-up Notes
+                  <textarea name="followUpNotes" rows="2" value={consultForm.followUpNotes} onChange={updateConsultField} placeholder="Instructions for reception or next visit (optional)"/>
+                </label>
+              </div>
+            )}
+
+            <div className="appointment-modal-actions">
+              <button type="button" className="appointment-cancel" onClick={() => setConsultAppt(null)}>Close</button>
+              <button type="submit" className="appointment-primary" disabled={consultSaving}>
+                {consultSaving ? "Completing..." : "Complete Consultation"}
+              </button>
+            </div>
+          </form>
         </section>
       </div>}
     </section>

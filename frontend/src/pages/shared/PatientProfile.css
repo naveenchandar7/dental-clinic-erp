@@ -1,0 +1,43 @@
+.patient-profile-page { width: 100%; max-width: 1440px; margin: 0 auto; padding: 30px 34px 40px; color: #24364b; }
+.patient-profile-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 22px; }
+.patient-profile-eyebrow { margin: 0 0 7px; color: #0781a2; font-size: 11px; font-weight: 800; letter-spacing: 1.2px; }
+.patient-profile-heading h1 { margin: 0; color: #183b5b; font-size: 27px; letter-spacing: -.5px; }
+.patient-profile-subtitle { margin: 8px 0 0; color: #7b8b9d; font-size: 14px; }
+
+.patient-back-button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 1px solid #dfe7ee; border-radius: 8px; color: #29445d; background: #fff; font-size: 13px; font-weight: 650; text-decoration: none; transition: .18s ease; }
+.patient-back-button:hover { border-color: #9bc7d5; color: #087b9d; background: #f2f9fb; }
+
+.patient-profile-card { overflow: hidden; margin-bottom: 20px; border: 1px solid #e7edf3; border-radius: 12px; background: #fff; box-shadow: 0 3px 12px #203c5509; }
+.patient-profile-card-header { padding: 18px 23px; border-bottom: 1px solid #edf1f5; }
+.patient-profile-card-header h2 { display: flex; align-items: center; gap: 8px; margin: 0; color: #203b55; font-size: 16px; }
+.patient-profile-empty { padding: 48px 20px; text-align: center; color: #7b8b9d; font-size: 14px; }
+.patient-profile-error { margin: 0 0 16px; padding: 12px 15px; border: 1px solid #f0c2c2; border-radius: 8px; color: #b43c3c; background: #fff5f5; font-size: 13px; }
+
+.patient-profile-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px 20px; padding: 20px 23px; }
+.patient-profile-grid > div { min-width: 0; }
+.patient-profile-grid label { display: block; margin-bottom: 6px; color: #8291a1; font-size: 10px; font-weight: 750; letter-spacing: .55px; text-transform: uppercase; }
+.patient-profile-grid span { display: block; color: #203b55; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+
+.patient-profile-tabs { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; border-bottom: 1px solid #e7edf3; }
+.patient-tab-btn { display: inline-flex; align-items: center; gap: 7px; padding: 10px 14px; border: 0; border-bottom: 2px solid transparent; color: #6c7e90; background: transparent; font-size: 13px; font-weight: 650; cursor: pointer; transition: .15s ease; }
+.patient-tab-btn:hover { color: #087b9d; }
+.patient-tab-btn.active { color: #087b9d; border-bottom-color: #087b9d; }
+
+.patient-profile-table-wrap { overflow-x: auto; }
+.patient-profile-table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }
+.patient-profile-table th { padding: 13px 17px; color: #8291a1; background: #f8fafc; font-size: 10px; font-weight: 750; letter-spacing: .55px; text-transform: uppercase; }
+.patient-profile-table td { padding: 14px 17px; border-top: 1px solid #edf1f5; color: #53677c; font-size: 13px; }
+.patient-table-empty { padding: 34px 20px !important; text-align: center; color: #8795a5 !important; }
+
+.patient-status-pill { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 10px; font-weight: 750; letter-spacing: .35px; text-transform: uppercase; color: #087b9d; background: #eaf4f8; }
+.patient-status-pill.status-completed { color: #168456; background: #eaf7f0; }
+.patient-status-pill.status-cancelled, .patient-status-pill.status-no_show, .patient-status-pill.status-missed { color: #a14b4b; background: #fff0f0; }
+
+@media (max-width: 960px) {
+  .patient-profile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .patient-profile-page { padding: 22px 16px 30px; }
+  .patient-profile-heading { flex-direction: column; }
+  .patient-profile-grid { grid-template-columns: 1fr; }
+}

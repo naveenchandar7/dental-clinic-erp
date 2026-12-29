@@ -119,3 +119,18 @@ export async function createFirstAdmin(details) {
   });
   return parseResponse(response);
 }
+
+export async function getDemoUsers() {
+  const response = await fetch(`${API_URL}/api/auth/demo-users`);
+  return parseResponse(response);
+}
+
+export async function demoLoginRequest(username) {
+  const response = await fetch(`${API_URL}/api/auth/demo-login`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username }),
+  });
+  return parseResponse(response);
+}

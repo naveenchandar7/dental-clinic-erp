@@ -9,6 +9,8 @@ public interface DoctorRepository extends JpaRepository<Doctor, Long> {
     java.util.Optional<Doctor> findByEmailIgnoreCase(String email);
     java.util.Optional<Doctor> findByUser_Id(Long userId);
     boolean existsByEmailIgnoreCase(String email);
+    boolean existsByPhone(String phone);
+    boolean existsByPhoneAndDoctorIdNot(String phone, String doctorId);
     boolean existsByRegistrationNumberIgnoreCase(String registrationNumber);
     List<Doctor> findAllByOrderByIdAsc();
 }

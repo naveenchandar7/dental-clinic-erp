@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import {
+  demoLoginRequest,
   loginRequest,
   logoutRequest,
   refreshAccessToken,
@@ -108,6 +109,22 @@ export function AuthProvider({ children }) {
     return authData;
   };
 
+  const demoLogin = async (username) => {
+    const data = await demoLoginRequest(username);
+    if (!data.token || !data.username || !data.role) {
+      throw new Error("Invalid login response from server");
+    }
+    const authData = {
+      token: data.token,
+      username: data.username,
+      fullName: data.fullName || data.username,
+      role: data.role.replace(/^ROLE_/, ""),
+    };
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(authData));
+    setAuth(authData);
+    return authData;
+  };
+
   const logout = async () => {
     // Clear the local login marker immediately so no later code can try
     // to refresh this logged-out browser session.
@@ -125,6 +142,7 @@ export function AuthProvider({ children }) {
       auth,
       authLoading,
       login,
+      demoLogin,
       logout,
       isAuthenticated: Boolean(auth?.token),
     }),

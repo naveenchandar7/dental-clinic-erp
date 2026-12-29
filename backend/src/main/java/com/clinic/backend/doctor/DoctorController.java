@@ -3,14 +3,14 @@ package com.clinic.backend.doctor;
 import com.clinic.backend.doctor.dto.CreateDoctorRequest;
 import com.clinic.backend.doctor.dto.DoctorResponse;
 import com.clinic.backend.doctor.dto.UpdateDoctorRequest;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PutMapping;
+import com.clinic.backend.user.dto.ResetPasswordRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/admin/doctors")
@@ -29,19 +29,30 @@ public class DoctorController {
 
     @PutMapping("/{doctorId}")
     public DoctorResponse updateDoctor(@PathVariable String doctorId,
-                                       @Valid @RequestBody UpdateDoctorRequest request) {
-        return doctorService.update(doctorId, request);
+                                       @Valid @RequestBody UpdateDoctorRequest request,
+                                       Authentication authentication) {
+        return doctorService.update(doctorId, request, authentication.getName());
     }
 
     @PatchMapping("/{doctorId}/status")
     public DoctorResponse updateDoctorStatus(@PathVariable String doctorId,
-                                             @RequestParam boolean active) {
-        return doctorService.updateStatus(doctorId, active);
+                                             @RequestParam boolean active,
+                                             Authentication authentication) {
+        return doctorService.updateStatus(doctorId, active, authentication.getName());
+    }
+
+    @PatchMapping("/{doctorId}/reset-password")
+    public Map<String, String> resetDoctorPassword(@PathVariable String doctorId,
+                                                   @Valid @RequestBody ResetPasswordRequest request,
+                                                   Authentication authentication) {
+        doctorService.resetPassword(doctorId, request.newPassword(), authentication.getName());
+        return Map.of("message", "Doctor login password reset successfully.");
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public DoctorResponse createDoctor(@Valid @RequestBody CreateDoctorRequest request) {
-        return doctorService.create(request);
+    public DoctorResponse createDoctor(@Valid @RequestBody CreateDoctorRequest request,
+                                       Authentication authentication) {
+        return doctorService.create(request, authentication.getName());
     }
 }

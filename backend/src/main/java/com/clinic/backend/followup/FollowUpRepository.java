@@ -10,5 +10,8 @@ public interface FollowUpRepository extends JpaRepository<FollowUp, Long> {
     List<FollowUp> findByDoctor_EmailIgnoreCaseOrderByFollowUpDateAscIdDesc(String email);
 
     @EntityGraph(attributePaths = {"patient", "doctor"})
+    List<FollowUp> findByPatient_PatientIdOrderByFollowUpDateDescIdDesc(String patientId);
+
+    @EntityGraph(attributePaths = {"patient", "doctor"})
     Optional<FollowUp> findByFollowUpId(String followUpId);
 }

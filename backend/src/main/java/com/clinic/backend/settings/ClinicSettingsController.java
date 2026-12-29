@@ -11,7 +11,6 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @RestController
-@RequestMapping("/api/admin/settings")
 public class ClinicSettingsController {
     private final ClinicSettingsRepository repository;
     private final AuditLogService auditLogService;
@@ -21,14 +20,14 @@ public class ClinicSettingsController {
         this.auditLogService = auditLogService;
     }
 
-    @GetMapping
+    @GetMapping({"/api/admin/settings", "/api/billing/settings"})
     @Transactional
     public SettingsDto getSettings() {
         ClinicSettings settings = repository.findById(1L).orElseGet(() -> repository.save(new ClinicSettings()));
         return SettingsDto.from(settings);
     }
 
-    @PutMapping
+    @PutMapping("/api/admin/settings")
     @Transactional
     public SettingsDto updateSettings(@Valid @RequestBody SettingsRequest request, Authentication authentication) {
         ClinicSettings settings = repository.findById(1L).orElseGet(ClinicSettings::new);

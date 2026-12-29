@@ -58,6 +58,15 @@ function formatTime12Hour(value) {
   return `${hour % 12 || 12}:${String(minute).padStart(2, "0")} ${suffix}`;
 }
 
+function formatStatusLabel(status) {
+  switch (status) {
+    case "CHECKED_IN": return "Checked In";
+    case "IN_CONSULTATION": return "In Consultation";
+    case "NO_SHOW": return "No Show";
+    default: return status ? status.charAt(0) + status.slice(1).toLowerCase() : "";
+  }
+}
+
 function formatStatValue(stat) {
   if (stat.isCurrency) {
     return `₹${Number(stat.value || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -164,7 +173,7 @@ function DashboardHome() {
                       <td style={{ padding: "9px 10px" }}><strong>{a.appointmentDate}</strong> {formatTime12Hour(a.appointmentTime)}</td>
                       <td style={{ padding: "9px 10px" }}>{a.patientName}</td>
                       <td style={{ padding: "9px 10px" }}>{a.doctorName}</td>
-                      <td style={{ padding: "9px 10px" }}>{a.status}</td>
+                      <td style={{ padding: "9px 10px" }}>{formatStatusLabel(a.status)}</td>
                     </tr>
                   ))}
                 </tbody>
