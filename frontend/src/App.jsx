@@ -13,7 +13,6 @@ import AppointmentManagement from "./pages/shared/AppointmentManagement.jsx";
 import TreatmentManagement from "./pages/shared/TreatmentManagement.jsx";
 import BillingManagement from "./pages/shared/BillingManagement.jsx";
 import PaymentManagement from "./pages/shared/PaymentManagement.jsx";
-import OutstandingManagement from "./pages/admin/OutstandingManagement.jsx";
 import ReportsAnalytics from "./pages/admin/ReportsAnalytics.jsx";
 import UserManagement from "./pages/admin/UserManagement.jsx";
 import AuditLogs from "./pages/admin/AuditLogs.jsx";
@@ -34,7 +33,6 @@ function App() {
           <Route path="treatments" element={<TreatmentManagement />} />
           <Route path="billing" element={<BillingManagement />} />
           <Route path="payments" element={<PaymentManagement />} />
-          <Route path="outstanding" element={<OutstandingManagement />} />
           <Route path="reports" element={<ReportsAnalytics />} />
           <Route path="users" element={<UserManagement />} />
           <Route path="audit-logs" element={<AuditLogs />} />

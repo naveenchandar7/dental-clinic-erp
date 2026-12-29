@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
-  ReceiptText, Plus, Search, Eye, Pencil, Ban, X, IndianRupee, CheckCircle2, Clock3, CreditCard
+  ReceiptText, Plus, Search, Eye, Pencil, Ban, X, IndianRupee, CheckCircle2, Clock3, CreditCard, Printer
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { API_URL, authenticatedFetch } from "../../services/authService.js";
@@ -11,26 +11,16 @@ const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000
 
 const emptyItem = () => ({ treatmentId: "", description: "", quantity: 1, unitPrice: "" });
 
-const DENTAL_SERVICE_PRESETS = [
-  { label: "Consultation Fee", price: 300 },
-  { label: "Scaling / Cleaning", price: 1000 },
-  { label: "Tooth Filling", price: 1200 },
-  { label: "Extraction", price: 800 },
-  { label: "Root Canal (RCT)", price: 4500 },
-  { label: "Crown / Cap", price: 5000 },
-  { label: "Dental X-Ray", price: 400 },
-];
-
-function matchPresetPrice(procedureName) {
-  const text = (procedureName || "").toLowerCase();
-  if (text.includes("consult")) return 300;
-  if (text.includes("scal") || text.includes("clean")) return 1000;
-  if (text.includes("fill")) return 1200;
-  if (text.includes("extract")) return 800;
-  if (text.includes("root") || text.includes("rct")) return 4500;
-  if (text.includes("crown") || text.includes("cap")) return 5000;
-  if (text.includes("x-ray") || text.includes("xray") || text.includes("rvg")) return 400;
-  return "";
+function matchCatalogPrice(procedureName, catalog) {
+  const text = (procedureName || "").trim().toLowerCase();
+  if (!text || !Array.isArray(catalog) || catalog.length === 0) return "";
+  const exact = catalog.find((s) => s.serviceName.toLowerCase() === text);
+  if (exact) return String(exact.defaultPrice);
+  const partial = catalog.find((s) => {
+    const name = s.serviceName.toLowerCase();
+    return name.includes(text) || text.includes(name.split("(")[0].trim());
+  });
+  return partial ? String(partial.defaultPrice) : "";
 }
 
 async function apiRequest(path, options = {}) {
@@ -63,12 +53,15 @@ function formatCurrency(val) {
 
 function BillingManagement() {
   const { auth } = useAuth();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [, setSearchParams] = useSearchParams();
   const patientEndpoint = auth?.role === "ADMIN" ? "/api/admin/patients" : "/api/reception/patients";
 
   const [bills, setBills] = useState([]);
   const [patients, setPatients] = useState([]);
   const [treatments, setTreatments] = useState([]);
+  const [catalogServices, setCatalogServices] = useState([]);
+  const [serviceSearch, setServiceSearch] = useState("");
+  const [selectedServiceId, setSelectedServiceId] = useState("");
   const [clinicTaxRate, setClinicTaxRate] = useState(18);
   const [applyAutoTax, setApplyAutoTax] = useState(true);
   const [loading, setLoading] = useState(true);
@@ -93,29 +86,32 @@ function BillingManagement() {
   const [payErrors, setPayErrors] = useState({});
 
   const fetchAll = useCallback(async () => {
-    const [billsData, patientsData, treatmentsData, settingsData] = await Promise.all([
+    const [billsData, patientsData, treatmentsData, settingsData, servicesData] = await Promise.all([
       apiRequest("/api/billing/bills"),
       apiRequest(patientEndpoint),
       apiRequest("/api/billing/treatments"),
       apiRequest("/api/billing/settings").catch(() => ({ defaultTaxRate: 18 })),
+      apiRequest("/api/billing/services").catch(() => []),
     ]);
-    return { billsData, patientsData, treatmentsData, settingsData };
+    return { billsData, patientsData, treatmentsData, settingsData, servicesData };
   }, [patientEndpoint]);
 
   useEffect(() => {
     let cancelled = false;
     fetchAll()
-      .then(({ billsData, patientsData, treatmentsData, settingsData }) => {
+      .then(({ billsData, patientsData, treatmentsData, settingsData, servicesData }) => {
         if (cancelled) return;
         const taxRate = Number(settingsData?.defaultTaxRate ?? 18);
+        const activeServices = Array.isArray(servicesData) ? servicesData : [];
         setClinicTaxRate(taxRate);
+        setCatalogServices(activeServices);
         setBills(billsData);
         const activePatients = patientsData.filter((p) => p.status === "Active");
         setPatients(activePatients);
         setTreatments(treatmentsData);
         setLoading(false);
 
-        const prefillPatientId = searchParams.get("patientId");
+        const prefillPatientId = new URLSearchParams(window.location.search).get("patientId");
         if (prefillPatientId && activePatients.some((p) => p.patientId === prefillPatientId)) {
           const billedTreatmentIds = new Set(
             billsData
@@ -125,7 +121,7 @@ function BillingManagement() {
           const unbilledItems = treatmentsData
             .filter((t) => t.patientId === prefillPatientId && !billedTreatmentIds.has(t.treatmentId))
             .map((t) => {
-              const rate = Number(t.amount) > 0 ? String(t.amount) : String(matchPresetPrice(t.procedureName));
+              const rate = Number(t.amount) > 0 ? String(t.amount) : matchCatalogPrice(t.procedureName, activeServices);
               return {
                 treatmentId: t.treatmentId,
                 description: `${t.procedureName}${t.toothNumber ? ` (Tooth ${t.toothNumber})` : ""}`,
@@ -133,8 +129,9 @@ function BillingManagement() {
                 unitPrice: rate,
               };
             });
+          const consultSvc = activeServices.find((s) => s.category === "Consultation" || s.serviceName.toLowerCase().includes("consult"));
           const prefilledItems = [
-            { treatmentId: "", description: "Consultation Fee", quantity: 1, unitPrice: "300" },
+            ...(consultSvc ? [{ treatmentId: "", description: consultSvc.serviceName, quantity: 1, unitPrice: String(consultSvc.defaultPrice) }] : []),
             ...unbilledItems,
           ];
           setEditingBillNumber(null);
@@ -147,7 +144,7 @@ function BillingManagement() {
             paymentMethod: "CASH",
             referenceNumber: "",
             notes: "",
-            items: prefilledItems,
+            items: prefilledItems.length > 0 ? prefilledItems : [emptyItem()],
           });
           setFieldErrors({});
           setFormOpen(true);
@@ -160,12 +157,14 @@ function BillingManagement() {
         setLoading(false);
       });
     return () => { cancelled = true; };
-  }, [fetchAll]);
+  }, [fetchAll, setSearchParams]);
 
   const reload = async () => {
     setLoading(true);
     try {
-      const { billsData, patientsData, treatmentsData } = await fetchAll();
+      const { billsData, patientsData, treatmentsData, settingsData, servicesData } = await fetchAll();
+      setClinicTaxRate(Number(settingsData?.defaultTaxRate ?? 18));
+      setCatalogServices(Array.isArray(servicesData) ? servicesData : []);
       setBills(billsData);
       setPatients(patientsData.filter((p) => p.status === "Active"));
       setTreatments(treatmentsData);
@@ -176,6 +175,14 @@ function BillingManagement() {
       setLoading(false);
     }
   };
+
+  const filteredCatalogServices = useMemo(() => {
+    const q = serviceSearch.trim().toLowerCase();
+    if (!q) return catalogServices;
+    return catalogServices.filter((s) =>
+      s.serviceName.toLowerCase().includes(q) || s.category.toLowerCase().includes(q)
+    );
+  }, [catalogServices, serviceSearch]);
 
   const filteredBills = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -216,6 +223,9 @@ function BillingManagement() {
   const openCreate = () => {
     setEditingBillNumber(null);
     setApplyAutoTax(clinicTaxRate > 0);
+    setServiceSearch("");
+    setSelectedServiceId("");
+    const consultSvc = catalogServices.find((s) => s.category === "Consultation" || s.serviceName.toLowerCase().includes("consult"));
     setForm({
       patientId: "",
       billDate: today(),
@@ -224,16 +234,16 @@ function BillingManagement() {
       paymentMethod: "CASH",
       referenceNumber: "",
       notes: "",
-      items: [{ treatmentId: "", description: "Consultation Fee", quantity: 1, unitPrice: "300" }],
+      items: [consultSvc ? { treatmentId: "", description: consultSvc.serviceName, quantity: 1, unitPrice: String(consultSvc.defaultPrice) } : emptyItem()],
     });
     setFieldErrors({});
     setFormOpen(true);
   };
 
-  const addPresetService = (preset) => {
+  const addCatalogService = (svc) => {
     setForm((prev) => {
       const hasOnlyBlank = prev.items.length === 1 && !prev.items[0].description.trim() && !prev.items[0].unitPrice;
-      const newItem = { treatmentId: "", description: preset.label, quantity: 1, unitPrice: String(preset.price) };
+      const newItem = { treatmentId: "", description: svc.serviceName, quantity: 1, unitPrice: String(svc.defaultPrice) };
       return { ...prev, items: hasOnlyBlank ? [newItem] : [...prev.items, newItem] };
     });
   };
@@ -427,9 +437,21 @@ function BillingManagement() {
           <h1>Billing & Invoices</h1>
           <span className="erp-subtitle">Create patient invoices, link treatments, and track payment status.</span>
         </div>
-        <button className="erp-btn-primary" onClick={openCreate}>
-          <Plus size={18} /> Create Bill
-        </button>
+        <div className="erp-actions-row">
+          {auth?.role === "ADMIN" && (
+            <>
+              <span className="erp-btn-primary" style={{ cursor: "default" }}>
+                Bills & Receipts
+              </span>
+              <Link to="/admin/payments" className="erp-btn-secondary" style={{ textDecoration: "none" }}>
+                Payment History
+              </Link>
+            </>
+          )}
+          <button className="erp-btn-primary" onClick={openCreate}>
+            <Plus size={18} /> Create Bill
+          </button>
+        </div>
       </div>
 
       {success && (
@@ -586,28 +608,51 @@ function BillingManagement() {
                 </div>
 
                 <div style={{ marginTop: 18 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                    <strong style={{ fontSize: 14, color: "#183b5b" }}>Quick Add Clinic Services</strong>
-                    <button
-                      type="button"
-                      className="erp-btn-sm"
-                      onClick={() => setForm((prev) => ({ ...prev, items: [...prev.items, emptyItem()] }))}
-                    >
-                      <Plus size={14} /> Custom Item
-                    </button>
-                  </div>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 14 }}>
-                    {DENTAL_SERVICE_PRESETS.map((preset) => (
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 10, flexWrap: "wrap" }}>
+                    <strong style={{ fontSize: 14, color: "#183b5b" }}>Bill Items</strong>
+                    <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", flex: 1, justifyContent: "flex-end" }}>
+                      <input
+                        placeholder="Search catalog..."
+                        value={serviceSearch}
+                        onChange={(e) => setServiceSearch(e.target.value)}
+                        style={{ height: 34, width: 150, padding: "0 10px", borderRadius: 6, border: "1px solid #d5e0e8", fontSize: 12 }}
+                      />
+                      <select
+                        value={selectedServiceId}
+                        onChange={(e) => setSelectedServiceId(e.target.value)}
+                        style={{ height: 34, minWidth: 210, maxWidth: 280, padding: "0 10px", borderRadius: 6, border: "1px solid #d5e0e8", fontSize: 12, background: "#fff" }}
+                      >
+                        <option value="">-- Select Procedure from Catalog --</option>
+                        {filteredCatalogServices.map((svc) => (
+                          <option key={svc.id} value={String(svc.id)}>
+                            {svc.serviceName} ({svc.category}) — ₹{Number(svc.defaultPrice).toLocaleString("en-IN")}
+                          </option>
+                        ))}
+                      </select>
                       <button
-                        key={preset.label}
+                        type="button"
+                        className="erp-btn-primary"
+                        style={{ minHeight: 34, padding: "0 12px", fontSize: 12 }}
+                        disabled={!selectedServiceId}
+                        onClick={() => {
+                          const svc = catalogServices.find((s) => String(s.id) === selectedServiceId);
+                          if (svc) {
+                            addCatalogService(svc);
+                            setSelectedServiceId("");
+                          }
+                        }}
+                      >
+                        <Plus size={14} /> Add Service
+                      </button>
+                      <button
                         type="button"
                         className="erp-btn-sm"
-                        style={{ background: "#f4f9fc", borderColor: "#cde2ee", fontSize: 12 }}
-                        onClick={() => addPresetService(preset)}
+                        style={{ minHeight: 34 }}
+                        onClick={() => setForm((prev) => ({ ...prev, items: [...prev.items, emptyItem()] }))}
                       >
-                        + {preset.label} (₹{preset.price})
+                        <Plus size={14} /> Custom Item
                       </button>
-                    ))}
+                    </div>
                   </div>
 
                   <div style={{ display: "grid", gridTemplateColumns: "2.2fr 0.6fr 0.9fr 0.8fr auto", gap: 8, padding: "8px 10px", background: "#f4f7fa", borderRadius: "8px 8px 0 0", border: "1px solid #e2eaf0", fontSize: 11, fontWeight: 700, color: "#52677b", textTransform: "uppercase" }}>
@@ -733,14 +778,14 @@ function BillingManagement() {
       )}
 
       {viewBill && (
-        <div className="erp-modal-backdrop">
-          <div className="erp-modal">
+        <div className="erp-modal-backdrop erp-print-container">
+          <div className="erp-modal erp-printable-receipt">
             <header>
               <div>
-                <p className="erp-eyebrow">INVOICE DETAILS</p>
+                <p className="erp-eyebrow">INVOICE & RECEIPT</p>
                 <h2>{viewBill.billNumber}</h2>
               </div>
-              <button className="erp-modal-close" onClick={() => setViewBill(null)}><X size={20} /></button>
+              <button className="erp-modal-close erp-no-print" onClick={() => setViewBill(null)}><X size={20} /></button>
             </header>
             <div className="erp-modal-body">
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 18 }}>
@@ -788,9 +833,12 @@ function BillingManagement() {
                 </div>
               )}
             </div>
-            <div className="erp-modal-footer">
+            <div className="erp-modal-footer erp-no-print">
+              <button type="button" className="erp-btn-primary" onClick={() => window.print()}>
+                <Printer size={16} /> Print Receipt
+              </button>
               {(viewBill.status === "UNPAID" || viewBill.status === "PARTIALLY_PAID") && (
-                <button className="erp-btn-primary" onClick={() => openRecordPayment(viewBill)}>
+                <button className="erp-btn-secondary" onClick={() => openRecordPayment(viewBill)}>
                   <CreditCard size={16} /> Record Payment
                 </button>
               )}

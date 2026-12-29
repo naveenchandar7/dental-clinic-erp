@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { ArrowLeftRight, Plus, Search, Eye, X, IndianRupee, ReceiptText } from "lucide-react";
+import { useAuth } from "../../context/AuthContext.jsx";
 import { API_URL, authenticatedFetch } from "../../services/authService.js";
 import "./ErpModule.css";
 
@@ -24,6 +26,8 @@ function formatCurrency(val) {
 }
 
 function PaymentManagement() {
+  const { auth } = useAuth();
+  const isAdmin = auth?.role === "ADMIN";
   const [payments, setPayments] = useState([]);
   const [openBills, setOpenBills] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -162,16 +166,28 @@ function PaymentManagement() {
           <h1>Payment History</h1>
           <span className="erp-subtitle">Record partial or full payments and view payment receipts.</span>
         </div>
-        <button
-          className="erp-btn-primary"
-          onClick={() => {
-            setForm({ billNumber: "", paymentDate: today(), amount: "", paymentMethod: "CASH", referenceNumber: "", notes: "" });
-            setFieldErrors({});
-            setModalOpen(true);
-          }}
-        >
-          <Plus size={18} /> Record Payment
-        </button>
+        <div className="erp-actions-row">
+          {isAdmin && (
+            <>
+              <Link to="/admin/billing" className="erp-btn-secondary" style={{ textDecoration: "none" }}>
+                Bills & Receipts
+              </Link>
+              <span className="erp-btn-primary" style={{ cursor: "default" }}>
+                Payment History
+              </span>
+            </>
+          )}
+          <button
+            className="erp-btn-primary"
+            onClick={() => {
+              setForm({ billNumber: "", paymentDate: today(), amount: "", paymentMethod: "CASH", referenceNumber: "", notes: "" });
+              setFieldErrors({});
+              setModalOpen(true);
+            }}
+          >
+            <Plus size={18} /> Record Payment
+          </button>
+        </div>
       </div>
 
       {success && (

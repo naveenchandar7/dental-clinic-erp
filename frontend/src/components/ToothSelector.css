@@ -1,0 +1,122 @@
+.tooth-selector {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid #dce6ee;
+  border-radius: 10px;
+  background: #f8fbfd;
+}
+
+.tooth-selector-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  font-weight: 700;
+  color: #334e68;
+}
+
+.tooth-selector-summary {
+  color: #087f9e;
+  font-weight: 600;
+}
+
+.tooth-scope-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tooth-scope-btn {
+  padding: 5px 10px;
+  border: 1px solid #cfe0eb;
+  border-radius: 16px;
+  background: #fff;
+  color: #334e68;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tooth-scope-btn.active {
+  background: #087f9e;
+  border-color: #087f9e;
+  color: #fff;
+}
+
+.tooth-clear-btn {
+  padding: 5px 9px;
+  border: 1px solid #f2b8b5;
+  border-radius: 16px;
+  background: #fff5f5;
+  color: #b42318;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tooth-grid-wrap {
+  display: grid;
+  gap: 6px;
+  overflow-x: auto;
+  padding-top: 4px;
+}
+
+.tooth-grid-wrap.scope-active {
+  opacity: 0.65;
+}
+
+.tooth-arch-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: #78899a;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.tooth-arch-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tooth-quadrant {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(26px, 1fr));
+  gap: 4px;
+  flex: 1;
+}
+
+.tooth-midline {
+  width: 2px;
+  height: 26px;
+  background: #cbd8e3;
+  flex-shrink: 0;
+}
+
+.tooth-btn {
+  height: 28px;
+  min-width: 26px;
+  padding: 0;
+  border: 1px solid #d5e1ea;
+  border-radius: 6px;
+  background: #fff;
+  color: #29445d;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+
+.tooth-btn:hover {
+  border-color: #087f9e;
+  background: #eaf6fa;
+}
+
+.tooth-btn.selected {
+  background: #087f9e;
+  border-color: #087f9e;
+  color: #fff;
+}

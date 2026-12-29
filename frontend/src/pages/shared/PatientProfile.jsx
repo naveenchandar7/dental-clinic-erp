@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Calendar, ClipboardList, HeartPulse, Stethoscope, UserRound } from "lucide-react";
+import { ArrowLeft, Calendar, HeartPulse, Stethoscope, UserRound } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { API_URL, authenticatedFetch } from "../../services/authService.js";
 import "./PatientProfile.css";
@@ -31,13 +31,14 @@ function PatientProfile() {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setError("");
     authenticatedFetch(`${API_URL}/api/${workspace}/patients/${encodeURIComponent(patientId)}/history`)
       .then(async (response) => {
         const body = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(body.message || body.error || "Unable to load patient profile.");
-        if (active) setData(body);
+        if (active) {
+          setData(body);
+          setError("");
+        }
       })
       .catch((err) => {
         if (active) setError(err.message || "Unable to load patient profile.");

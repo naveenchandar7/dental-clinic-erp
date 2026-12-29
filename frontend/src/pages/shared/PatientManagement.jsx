@@ -46,7 +46,25 @@ function PatientManagement() {
     }
   };
 
-  useEffect(() => { loadPatients(); }, [endpoint]);
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const response = await authenticatedFetch(endpoint);
+        const data = await response.json().catch(() => []);
+        if (!response.ok) throw new Error(data.message || data.error || "Unable to load patients.");
+        if (active) {
+          setPatients(Array.isArray(data) ? data : []);
+          setError("");
+        }
+      } catch (err) {
+        if (active) setError(err.message || "Unable to load patients.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [endpoint]);
 
   const filteredPatients = useMemo(() => {
     const query = search.trim().toLowerCase();

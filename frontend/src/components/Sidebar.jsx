@@ -24,22 +24,17 @@ const iconMap = {
 
 const menus = {
   ADMIN: [
-    { section: "OVERVIEW", items: [{ label: "Dashboard", path: "/admin", icon: "dashboard", end: true }] },
-    { section: "CLINIC OPERATIONS", items: [
+    { section: "CLINIC", items: [
+      { label: "Dashboard", path: "/admin", icon: "dashboard", end: true },
       { label: "Patients", path: "/admin/patients", icon: "patients" },
       { label: "Appointments", path: "/admin/appointments", icon: "appointments" },
-      { label: "Doctor Management", path: "/admin/doctors", icon: "doctors" },
-      { label: "Treatments", path: "/admin/treatments", icon: "treatments" }
+      { label: "Treatments", path: "/admin/treatments", icon: "treatments" },
+      { label: "Billing & Payments", path: "/admin/billing", icon: "billing" }
     ]},
-    { section: "FINANCE", items: [
-      { label: "Billing & Invoices", path: "/admin/billing", icon: "billing" },
-      { label: "Payment History", path: "/admin/payments", icon: "payments" }
-    ]},
-    { section: "ADMINISTRATION", items: [
+    { section: "MANAGEMENT", items: [
       { label: "Reports & Analytics", path: "/admin/reports", icon: "reports" },
-      { label: "User Management", path: "/admin/users", icon: "users" },
-      { label: "Audit Logs", path: "/admin/audit-logs", icon: "audit" },
-      { label: "Settings", path: "/admin/settings", icon: "settings" }
+      { label: "Staff & Doctors", path: "/admin/doctors", icon: "doctors" },
+      { label: "Clinic & Price Settings", path: "/admin/settings", icon: "settings" }
     ]}
   ],
   RECEPTIONIST: [

@@ -1,9 +1,28 @@
-import { useEffect, useState } from "react";
-import { Save, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { Save, X, Plus, Pencil, Power, Search, Tags, ClipboardList } from "lucide-react";
 import { API_URL, authenticatedFetch } from "../../services/authService.js";
 import "../shared/ErpModule.css";
 
+const CATEGORIES = [
+  "Consultation",
+  "Preventive",
+  "Restorative",
+  "Endodontics",
+  "Orthodontics",
+  "Prosthodontics",
+  "Diagnostics",
+];
+
+const emptyServiceForm = {
+  serviceCode: "",
+  serviceName: "",
+  category: "Restorative",
+  defaultPrice: "",
+};
+
 function ClinicSettings() {
+  const [activeTab, setActiveTab] = useState("preferences");
   const [form, setForm] = useState({
     clinicName: "",
     tagline: "",
@@ -20,6 +39,137 @@ function ClinicSettings() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
+
+  // Service Price Catalog state
+  const [services, setServices] = useState([]);
+  const [servicesLoading, setServicesLoading] = useState(true);
+  const [serviceSearch, setServiceSearch] = useState("");
+  const [serviceModalOpen, setServiceModalOpen] = useState(false);
+  const [editingService, setEditingService] = useState(null);
+  const [serviceForm, setServiceForm] = useState(emptyServiceForm);
+  const [serviceErrors, setServiceErrors] = useState({});
+  const [serviceApiError, setServiceApiError] = useState("");
+  const [serviceSaving, setServiceSaving] = useState(false);
+
+  const loadServices = useCallback(async () => {
+    setServicesLoading(true);
+    try {
+      const res = await authenticatedFetch(`${API_URL}/api/admin/services`);
+      const json = await res.json().catch(() => []);
+      if (!res.ok) throw new Error(json.detail || json.message || "Failed to load service catalog");
+      setServices(Array.isArray(json) ? json : []);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setServicesLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await authenticatedFetch(`${API_URL}/api/admin/services`);
+        const json = await res.json().catch(() => []);
+        if (!res.ok) throw new Error(json.detail || json.message || "Failed to load service catalog");
+        if (active) setServices(Array.isArray(json) ? json : []);
+      } catch (err) {
+        if (active) setError(err.message);
+      } finally {
+        if (active) setServicesLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, []);
+
+  const filteredServices = useMemo(() => {
+    const q = serviceSearch.trim().toLowerCase();
+    if (!q) return services;
+    return services.filter((s) =>
+      [s.serviceCode, s.serviceName, s.category].some((v) => (v || "").toLowerCase().includes(q))
+    );
+  }, [services, serviceSearch]);
+
+  const openAddService = () => {
+    setEditingService(null);
+    setServiceForm(emptyServiceForm);
+    setServiceErrors({});
+    setServiceApiError("");
+    setServiceModalOpen(true);
+  };
+
+  const openEditService = (svc) => {
+    setEditingService(svc);
+    setServiceForm({
+      serviceCode: svc.serviceCode || "",
+      serviceName: svc.serviceName || "",
+      category: svc.category || "Restorative",
+      defaultPrice: String(svc.defaultPrice ?? ""),
+    });
+    setServiceErrors({});
+    setServiceApiError("");
+    setServiceModalOpen(true);
+  };
+
+  const handleSaveService = async (e) => {
+    e.preventDefault();
+    const errs = {};
+    if (!serviceForm.serviceName.trim()) errs.serviceName = "Service name is required";
+    if (!serviceForm.category.trim()) errs.category = "Category is required";
+    const price = Number(serviceForm.defaultPrice);
+    if (serviceForm.defaultPrice === "" || Number.isNaN(price) || price < 0) {
+      errs.defaultPrice = "Enter a valid non-negative price";
+    }
+    if (Object.keys(errs).length) {
+      setServiceErrors(errs);
+      return;
+    }
+
+    setServiceSaving(true);
+    setServiceErrors({});
+    setServiceApiError("");
+    try {
+      const url = editingService
+        ? `${API_URL}/api/admin/services/${editingService.id}`
+        : `${API_URL}/api/admin/services`;
+      const res = await authenticatedFetch(url, {
+        method: editingService ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          serviceCode: serviceForm.serviceCode.trim(),
+          serviceName: serviceForm.serviceName.trim(),
+          category: serviceForm.category,
+          defaultPrice: price,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setServiceErrors(json.fieldErrors || {});
+        throw new Error(json.detail || json.message || "Failed to save service");
+      }
+      setServiceModalOpen(false);
+      setSuccess(editingService ? `Updated ${json.serviceName}.` : `Added ${json.serviceName} to catalog.`);
+      await loadServices();
+    } catch (err) {
+      setServiceApiError(err.message);
+    } finally {
+      setServiceSaving(false);
+    }
+  };
+
+  const toggleServiceStatus = async (svc) => {
+    try {
+      const res = await authenticatedFetch(`${API_URL}/api/admin/services/${svc.id}/status?active=${!svc.active}`, {
+        method: "PATCH",
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.detail || json.message || "Failed to update service status");
+      setSuccess(`${json.serviceName} marked ${json.active ? "Active" : "Inactive"}.`);
+      await loadServices();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -98,13 +248,33 @@ function ClinicSettings() {
         <div>
           <p className="erp-eyebrow">ADMINISTRATION</p>
           <h1>Clinic Settings</h1>
-          <span className="erp-subtitle">Configure clinic identity, contact details, currency, and scheduling preferences.</span>
+          <span className="erp-subtitle">Configure clinic identity, tax rate, scheduling preferences, and standard procedure prices.</span>
+        </div>
+        <div className="erp-actions-row">
+          <button
+            type="button"
+            className={activeTab === "preferences" ? "erp-btn-primary" : "erp-btn-secondary"}
+            onClick={() => setActiveTab("preferences")}
+          >
+            Clinic Preferences
+          </button>
+          <button
+            type="button"
+            className={activeTab === "catalog" ? "erp-btn-primary" : "erp-btn-secondary"}
+            onClick={() => setActiveTab("catalog")}
+          >
+            <Tags size={16} /> Service Price Catalog ({services.length})
+          </button>
+          <Link to="/admin/audit-logs" className="erp-btn-secondary" style={{ textDecoration: "none" }}>
+            <ClipboardList size={16} /> Audit Logs
+          </Link>
         </div>
       </div>
 
       {success && <div className="erp-alert erp-alert-success"><span>{success}</span><button className="erp-modal-close" onClick={() => setSuccess("")}><X size={16} /></button></div>}
       {error && <div className="erp-alert erp-alert-error"><span>{error}</span><button className="erp-modal-close" onClick={() => setError("")}><X size={16} /></button></div>}
 
+      {activeTab === "preferences" ? (
       <div className="erp-card" style={{ maxWidth: 820 }}>
         <div className="erp-card-header"><h3>General & Clinic Preferences</h3></div>
         {loading ? (
@@ -166,6 +336,139 @@ function ClinicSettings() {
           </form>
         )}
       </div>
+      ) : (
+        <div className="erp-card">
+          <div className="erp-toolbar">
+            <div className="erp-search">
+              <Search size={16} />
+              <input
+                placeholder="Search service name, code, or category..."
+                value={serviceSearch}
+                onChange={(e) => setServiceSearch(e.target.value)}
+              />
+            </div>
+            <button type="button" className="erp-btn-primary" onClick={openAddService}>
+              <Plus size={16} /> Add Service
+            </button>
+          </div>
+          {servicesLoading ? (
+            <div className="erp-empty">Loading service price catalog...</div>
+          ) : filteredServices.length === 0 ? (
+            <div className="erp-empty">No clinic services found.</div>
+          ) : (
+            <div className="erp-table-wrap">
+              <table className="erp-table">
+                <thead>
+                  <tr>
+                    <th>Code</th>
+                    <th>Service / Procedure</th>
+                    <th>Category</th>
+                    <th>Default Fee (₹)</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredServices.map((svc) => (
+                    <tr key={svc.id}>
+                      <td><strong>{svc.serviceCode}</strong></td>
+                      <td>{svc.serviceName}</td>
+                      <td>{svc.category}</td>
+                      <td><strong>₹{Number(svc.defaultPrice || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></td>
+                      <td>
+                        <span className={`erp-badge ${svc.active ? "erp-badge-success" : "erp-badge-neutral"}`}>
+                          {svc.active ? "Active" : "Inactive"}
+                        </span>
+                      </td>
+                      <td>
+                        <div className="erp-actions-row">
+                          <button type="button" className="erp-btn-sm" onClick={() => openEditService(svc)} title="Edit price or details">
+                            <Pencil size={14} /> Edit
+                          </button>
+                          <button type="button" className="erp-btn-sm" onClick={() => toggleServiceStatus(svc)} title={svc.active ? "Deactivate" : "Activate"}>
+                            <Power size={14} /> {svc.active ? "Deactivate" : "Activate"}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {serviceModalOpen && (
+        <div className="erp-modal-backdrop">
+          <div className="erp-modal">
+            <header>
+              <div>
+                <p className="erp-eyebrow">SERVICE PRICE CATALOG</p>
+                <h2>{editingService ? "Edit Service" : "Add Clinic Service"}</h2>
+              </div>
+              <button type="button" className="erp-modal-close" onClick={() => setServiceModalOpen(false)}><X size={20} /></button>
+            </header>
+            <form noValidate onSubmit={handleSaveService}>
+              <div className="erp-modal-body">
+                {serviceApiError && (
+                  <div className="erp-alert erp-alert-error" style={{ marginBottom: 14 }}>
+                    <span>{serviceApiError}</span>
+                  </div>
+                )}
+                <div className="erp-form-grid">
+                  <div className="erp-field">
+                    <label>Service / Procedure Name *</label>
+                    <input
+                      value={serviceForm.serviceName}
+                      placeholder="e.g. Root Canal (RCT)"
+                      onChange={(e) => { setServiceForm({ ...serviceForm, serviceName: e.target.value }); setServiceErrors((p) => ({ ...p, serviceName: "" })); }}
+                    />
+                    {serviceErrors.serviceName && <span className="erp-field-error">{serviceErrors.serviceName}</span>}
+                  </div>
+                  <div className="erp-field">
+                    <label>Category *</label>
+                    <select
+                      value={serviceForm.category}
+                      onChange={(e) => setServiceForm({ ...serviceForm, category: e.target.value })}
+                    >
+                      {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                  </div>
+                  <div className="erp-field">
+                    <label>Default Fee (₹) *</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      placeholder="e.g. 1000"
+                      value={serviceForm.defaultPrice}
+                      onChange={(e) => { setServiceForm({ ...serviceForm, defaultPrice: e.target.value }); setServiceErrors((p) => ({ ...p, defaultPrice: "" })); }}
+                    />
+                    {serviceErrors.defaultPrice && <span className="erp-field-error">{serviceErrors.defaultPrice}</span>}
+                  </div>
+                  {!editingService && (
+                    <div className="erp-field">
+                      <label>Service Code (Optional)</label>
+                      <input
+                        value={serviceForm.serviceCode}
+                        placeholder="Auto-generated if blank"
+                        onChange={(e) => setServiceForm({ ...serviceForm, serviceCode: e.target.value })}
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+              <div className="erp-modal-footer">
+                <button type="button" className="erp-btn-secondary" onClick={() => setServiceModalOpen(false)}>Cancel</button>
+                <button type="submit" className="erp-btn-primary" disabled={serviceSaving}>
+                  {serviceSaving ? "Saving..." : editingService ? "Save Changes" : "Add Service"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

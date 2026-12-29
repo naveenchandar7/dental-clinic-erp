@@ -160,9 +160,16 @@ function UserManagement() {
           <h1>User Management</h1>
           <span className="erp-subtitle">Manage system accounts, roles, activation status, and password resets.</span>
         </div>
-        <button
-          className="erp-btn-primary"
-          onClick={() => {
+        <div className="erp-actions-row">
+          <Link to="/admin/doctors" className="erp-btn-secondary" style={{ textDecoration: "none" }}>
+            Doctors
+          </Link>
+          <span className="erp-btn-primary" style={{ cursor: "default" }}>
+            All Staff Accounts
+          </span>
+          <button
+            className="erp-btn-primary"
+            onClick={() => {
             setCreateForm({ fullName: "", username: "", password: "", role: "RECEPTIONIST" });
             setFieldErrors({});
             setCreateOpen(true);
@@ -170,6 +177,7 @@ function UserManagement() {
         >
           <Plus size={18} /> Create User
         </button>
+        </div>
       </div>
 
       {success && <div className="erp-alert erp-alert-success"><span>{success}</span><button className="erp-modal-close" onClick={() => setSuccess("")}><X size={16} /></button></div>}

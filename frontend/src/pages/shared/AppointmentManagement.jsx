@@ -6,6 +6,8 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { API_URL, authenticatedFetch } from "../../services/authService.js";
+import ToothSelector from "../../components/ToothSelector.jsx";
+import ProcedureSelector from "../../components/ProcedureSelector.jsx";
 import "./AppointmentManagement.css";
 
 const emptyForm = {
@@ -122,6 +124,7 @@ function AppointmentManagement() {
   const [confirmAction, setConfirmAction] = useState(null);
 
   // Doctor consultation workflow state
+  const [doctorServices, setDoctorServices] = useState([]);
   const [consultAppt, setConsultAppt] = useState(null);
   const [consultPatient, setConsultPatient] = useState(null);
   const [consultForm, setConsultForm] = useState(emptyConsultForm);
@@ -130,7 +133,15 @@ function AppointmentManagement() {
   const [consultSaving, setConsultSaving] = useState(false);
 
   const loadReferenceData = useCallback(async () => {
-    if (readOnly) return;
+    if (readOnly) {
+      try {
+        const svc = await request("/api/doctor/services");
+        setDoctorServices(Array.isArray(svc) ? svc : []);
+      } catch {
+        // Non-blocking
+      }
+      return;
+    }
 
     const patientPath = role === "ADMIN" ? "/api/admin/patients" : "/api/reception/patients";
     const doctorPath = role === "ADMIN" ? "/api/admin/doctors" : "/api/reception/doctors";
@@ -484,15 +495,20 @@ function AppointmentManagement() {
 
             {consultForm.addTreatment && (
               <div className="consult-section">
-                <div className="appointment-form-row">
-                  <label>Procedure Name *
-                    <input name="procedureName" value={consultForm.procedureName} onChange={updateConsultField} placeholder="e.g. Root Canal, Scaling, Extraction" aria-invalid={!!consultFieldErrors.procedureName}/>
-                    {consultFieldErrors.procedureName && <small className="appointment-field-error">{consultFieldErrors.procedureName}</small>}
-                  </label>
-                  <label>Tooth Number
-                    <input name="toothNumber" value={consultForm.toothNumber} onChange={updateConsultField} placeholder="e.g. 16, 46 (optional)"/>
-                  </label>
-                </div>
+                <ProcedureSelector
+                  services={doctorServices}
+                  value={consultForm.procedureName}
+                  error={consultFieldErrors.procedureName}
+                  onChange={(val) => {
+                    setConsultError("");
+                    setConsultFieldErrors((old) => ({ ...old, procedureName: "" }));
+                    setConsultForm((old) => ({ ...old, procedureName: val }));
+                  }}
+                />
+                <ToothSelector
+                  value={consultForm.toothNumber}
+                  onChange={(val) => setConsultForm((old) => ({ ...old, toothNumber: val }))}
+                />
                 <label>Treatment Status
                   <select name="treatmentStatus" value={consultForm.treatmentStatus} onChange={updateConsultField}>
                     <option value="COMPLETED">Completed</option>

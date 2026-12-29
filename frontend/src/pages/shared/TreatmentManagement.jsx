@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { API_URL, authenticatedFetch } from "../../services/authService.js";
+import ToothSelector from "../../components/ToothSelector.jsx";
+import ProcedureSelector from "../../components/ProcedureSelector.jsx";
 import "./TreatmentManagement.css";
 
 const emptyForm = {
@@ -51,6 +53,7 @@ function TreatmentManagement() {
   const [rows, setRows] = useState([]);
   const [patients, setPatients] = useState([]);
   const [doctors, setDoctors] = useState([]);
+  const [catalogServices, setCatalogServices] = useState([]);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("ALL");
   const [form, setForm] = useState(emptyForm);
@@ -69,12 +72,16 @@ function TreatmentManagement() {
       const patientPath = isAdmin
         ? "/api/admin/patients"
         : "/api/doctor/patients";
-      const requests = [request(base), request(patientPath)];
+      const servicePath = isAdmin
+        ? "/api/admin/services"
+        : "/api/doctor/services";
+      const requests = [request(base), request(patientPath), request(servicePath).catch(() => [])];
       if (isAdmin) requests.push(request("/api/admin/doctors"));
-      const [treatments, patientRows, doctorRows = []] =
+      const [treatments, patientRows, serviceRows = [], doctorRows = []] =
         await Promise.all(requests);
       setRows(treatments);
       setPatients(patientRows.filter((p) => p.status === "Active"));
+      setCatalogServices((Array.isArray(serviceRows) ? serviceRows : []).filter((s) => s.active !== false));
       setDoctors(doctorRows.filter((d) => d.status === "Active"));
     } catch (e) {
       setError(e.message || "Unable to load treatment records.");
@@ -83,8 +90,28 @@ function TreatmentManagement() {
     }
   }, [base, isAdmin]);
   useEffect(() => {
-    load();
-  }, [load]);
+    let active = true;
+    (async () => {
+      try {
+        const patientPath = isAdmin ? "/api/admin/patients" : "/api/doctor/patients";
+        const servicePath = isAdmin ? "/api/admin/services" : "/api/doctor/services";
+        const requests = [request(base), request(patientPath), request(servicePath).catch(() => [])];
+        if (isAdmin) requests.push(request("/api/admin/doctors"));
+        const [treatments, patientRows, serviceRows = [], doctorRows = []] = await Promise.all(requests);
+        if (!active) return;
+        setRows(treatments);
+        setPatients(patientRows.filter((p) => p.status === "Active"));
+        setCatalogServices((Array.isArray(serviceRows) ? serviceRows : []).filter((s) => s.active !== false));
+        setDoctors(doctorRows.filter((d) => d.status === "Active"));
+        setError("");
+      } catch (e) {
+        if (active) setError(e.message || "Unable to load treatment records.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [base, isAdmin]);
   const filtered = useMemo(
     () =>
       rows.filter((row) => {
@@ -146,10 +173,6 @@ function TreatmentManagement() {
       validation.treatmentDate = "Please select a treatment date.";
     if (!form.procedureName.trim())
       validation.procedureName = "Please enter a procedure name.";
-    if (form.amount === "" || !Number.isFinite(Number(form.amount)))
-      validation.amount = "Please enter a valid amount.";
-    else if (Number(form.amount) < 0)
-      validation.amount = "Amount cannot be negative.";
     if (!form.status) validation.status = "Please select a treatment status.";
     if (Object.keys(validation).length) {
       setFieldErrors(validation);
@@ -160,7 +183,7 @@ function TreatmentManagement() {
     try {
       await request(`${base}${editing ? `/${editing.treatmentId}` : ""}`, {
         method: editing ? "PUT" : "POST",
-        body: JSON.stringify({ ...form, amount: Number(form.amount) }),
+        body: JSON.stringify({ ...form, amount: editing ? Number(editing.amount || 0) : 0 }),
       });
       setOpen(false);
       setToast(
@@ -392,55 +415,28 @@ function TreatmentManagement() {
                     </small>
                   )}
                 </label>
-                <label>
-                  Procedure name *
-                  <input
-                    name="procedureName"
-                    maxLength="120"
+                <div style={{ gridColumn: "1 / -1" }}>
+                  <ProcedureSelector
+                    services={catalogServices}
                     value={form.procedureName}
-                    onChange={change}
-                    placeholder="e.g. Root canal"
-                    aria-invalid={!!fieldErrors.procedureName}
+                    error={fieldErrors.procedureName}
+                    onChange={(val) => {
+                      setError("");
+                      setFieldErrors((old) => ({ ...old, procedureName: "" }));
+                      setForm((old) => ({ ...old, procedureName: val }));
+                    }}
                   />
-                  {fieldErrors.procedureName && (
-                    <small className="treatment-field-error">
-                      {fieldErrors.procedureName}
-                    </small>
-                  )}
-                </label>
-                <label>
-                  Tooth number
-                  <input
-                    name="toothNumber"
-                    maxLength="30"
+                </div>
+                <div style={{ gridColumn: "1 / -1" }}>
+                  <ToothSelector
                     value={form.toothNumber}
-                    onChange={change}
-                    placeholder="e.g. 16"
-                    aria-invalid={!!fieldErrors.toothNumber}
+                    onChange={(val) => {
+                      setError("");
+                      setFieldErrors((old) => ({ ...old, toothNumber: "" }));
+                      setForm((old) => ({ ...old, toothNumber: val }));
+                    }}
                   />
-                  {fieldErrors.toothNumber && (
-                    <small className="treatment-field-error">
-                      {fieldErrors.toothNumber}
-                    </small>
-                  )}
-                </label>
-                <label>
-                  Amount (₹) *
-                  <input
-                    name="amount"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={form.amount}
-                    onChange={change}
-                    aria-invalid={!!fieldErrors.amount}
-                  />
-                  {fieldErrors.amount && (
-                    <small className="treatment-field-error">
-                      {fieldErrors.amount}
-                    </small>
-                  )}
-                </label>
+                </div>
                 <label>
                   Status *
                   <select

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   CheckCircle2, CirclePause, ClipboardList, FileText, KeyRound, Plus,
   Search, Stethoscope, Upload, UserRound, X, Pencil, Power
@@ -26,6 +27,10 @@ const fieldLabels = {
   joiningDate: "joining date",
   temporaryPassword: "temporary password"
 };
+
+function ErrorText({ message }) {
+  return message ? <span className="doctor-field-error" role="alert">{message}</span> : null;
+}
 
 function DoctorManagement() {
   const [doctors, setDoctors] = useState([]);
@@ -244,10 +249,6 @@ function DoctorManagement() {
     setShowForm(true);
   };
 
-  const ErrorText = ({ name }) => errors[name]
-    ? <span className="doctor-field-error" role="alert">{errors[name]}</span>
-    : null;
-
   return (
     <section className="doctor-management">
       <div className="doctor-page-heading">
@@ -256,9 +257,17 @@ function DoctorManagement() {
           <h1>Doctor Management</h1>
           <p className="doctor-subtitle">Manage doctor profiles and their login accounts.</p>
         </div>
-        <button type="button" className="doctor-primary-button" onClick={openForm}>
-          <Plus size={17} strokeWidth={2} /> Add Doctor
-        </button>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+          <span className="doctor-primary-button" style={{ cursor: "default" }}>
+            Doctors
+          </span>
+          <Link to="/admin/users" className="doctor-cancel-button" style={{ display: "inline-flex", alignItems: "center", textDecoration: "none" }}>
+            All Staff Accounts
+          </Link>
+          <button type="button" className="doctor-primary-button" onClick={openForm}>
+            <Plus size={17} strokeWidth={2} /> Add Doctor
+          </button>
+        </div>
       </div>
 
       {apiError && <p className="doctor-field-error" role="alert">{apiError}</p>}
@@ -357,19 +366,19 @@ function DoctorManagement() {
                       <span>{photoName || "Upload photo"}</span>
                       <input type="file" accept="image/*" onChange={handlePhoto} />
                     </label>
-                    <ErrorText name="photo" />
+                    <ErrorText message={errors.photo} />
                   </div>
                   <label className="doctor-form-field"><span className="doctor-field-label">Full Name <b>*</b></span>
                     <input name="fullName" value={form.fullName} onChange={updateField} placeholder="Dr. Full Name" aria-invalid={Boolean(errors.fullName)} />
-                    <ErrorText name="fullName" />
+                    <ErrorText message={errors.fullName} />
                   </label>
                   <label className="doctor-form-field"><span className="doctor-field-label">Email Address <b>*</b></span>
                     <input name="email" type="email" value={form.email} onChange={updateField} placeholder="doctor@example.com" readOnly={Boolean(editingDoctor)} aria-invalid={Boolean(errors.email)} />
-                    <ErrorText name="email" />
+                    <ErrorText message={errors.email} />
                   </label>
                   <label className="doctor-form-field"><span className="doctor-field-label">Phone Number <b>*</b></span>
                     <input name="phone" type="tel" value={form.phone} onChange={updateField} placeholder="Enter phone number" aria-invalid={Boolean(errors.phone)} />
-                    <ErrorText name="phone" />
+                    <ErrorText message={errors.phone} />
                   </label>
                 </div>
               </div>
@@ -378,23 +387,23 @@ function DoctorManagement() {
                 <div className="doctor-form-grid">
                   <label className="doctor-form-field"><span className="doctor-field-label">Qualification <b>*</b></span>
                     <input name="qualification" value={form.qualification} onChange={updateField} placeholder="e.g. BDS, MDS" aria-invalid={Boolean(errors.qualification)} />
-                    <ErrorText name="qualification" />
+                    <ErrorText message={errors.qualification} />
                   </label>
                   <label className="doctor-form-field"><span className="doctor-field-label">Specialization <b>*</b></span>
                     <input name="specialization" value={form.specialization} onChange={updateField} placeholder="e.g. Orthodontics" aria-invalid={Boolean(errors.specialization)} />
-                    <ErrorText name="specialization" />
+                    <ErrorText message={errors.specialization} />
                   </label>
                   <label className="doctor-form-field"><span className="doctor-field-label">Years of Experience <b>*</b></span>
                     <input name="experience" type="number" min="0" max="60" value={form.experience} onChange={updateField} placeholder="e.g. 5" aria-invalid={Boolean(errors.experience)} />
-                    <ErrorText name="experience" />
+                    <ErrorText message={errors.experience} />
                   </label>
                   <label className="doctor-form-field"><span className="doctor-field-label">Medical Registration Number <b>*</b></span>
                     <input name="registrationNumber" value={form.registrationNumber} onChange={updateField} placeholder="e.g. TNMC/R/12345" aria-invalid={Boolean(errors.registrationNumber)} />
-                    <ErrorText name="registrationNumber" />
+                    <ErrorText message={errors.registrationNumber} />
                   </label>
                   <label className="doctor-form-field"><span className="doctor-field-label">Joining Date <b>*</b></span>
                     <input name="joiningDate" type="date" min={getInitialForm().joiningDate} value={form.joiningDate} onChange={updateField} aria-invalid={Boolean(errors.joiningDate)} />
-                    <ErrorText name="joiningDate" />
+                    <ErrorText message={errors.joiningDate} />
                   </label>
                 </div>
               </div>
@@ -406,7 +415,7 @@ function DoctorManagement() {
                   </label>
                   <label className="doctor-form-field"><span className="doctor-field-label">Temporary Password <b>*</b></span>
                     <input name="temporaryPassword" type="password" value={form.temporaryPassword} onChange={updateField} placeholder="Set temporary password" aria-invalid={Boolean(errors.temporaryPassword)} />
-                    <ErrorText name="temporaryPassword" />
+                    <ErrorText message={errors.temporaryPassword} />
                   </label>
                 </div>
                 <p className="doctor-form-note">The doctor will sign in using this email address. Login role will be set to DOCTOR. The doctor must change this temporary password on first login.</p>

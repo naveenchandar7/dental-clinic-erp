@@ -33,7 +33,7 @@ public class Treatment {
     @Column(nullable = false, length = 120)
     private String procedureName;
 
-    @Column(length = 30)
+    @Column(length = 150)
     private String toothNumber;
 
     @Column(length = 500)
